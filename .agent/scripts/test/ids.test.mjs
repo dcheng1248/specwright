@@ -19,6 +19,36 @@ describe('checkIds', () => {
   });
 });
 
+describe('sub-cases', () => {
+  const split = (status, extra = '') =>
+    `${doc('UC-CORE-004', status)}\n- **UC-CORE-004a 賦閑:** rule.\n- **UC-CORE-004b 任命:** rule.\n${extra}`;
+
+  it('requires a test for each sub-case of an implemented use case, not the parent', () => {
+    expect(checkIds([split('implemented')], ['UC-CORE-004'])).toEqual([
+      'UC-CORE-004a is implemented but no test references it',
+      'UC-CORE-004b is implemented but no test references it',
+    ]);
+    expect(checkIds([split('implemented')], ['UC-CORE-004a', 'UC-CORE-004b'])).toEqual([]);
+  });
+
+  it('lets a sub-case stay planned under an implemented use case', () => {
+    const doc = split('implemented', '- **UC-CORE-004c 罷免** (planned): rule.\n');
+    expect(checkIds([doc], ['UC-CORE-004a', 'UC-CORE-004b'])).toEqual([]);
+  });
+
+  it('accepts sub-cases of a planned use case without tests', () => {
+    expect(checkIds([split('planned')], [])).toEqual([]);
+  });
+
+  it('rejects unknown, duplicate and orphan sub-cases', () => {
+    expect(checkIds([split('planned')], ['UC-CORE-004z'])).toHaveLength(1);
+    expect(checkIds([split('planned', '- **UC-CORE-004a again:** rule.\n')], [])).toHaveLength(1);
+    expect(checkIds(['- **UC-CORE-009a Orphan:** rule.\n'], [])).toEqual([
+      'UC-CORE-009a has no use case UC-CORE-009 in the table',
+    ]);
+  });
+});
+
 describe('use cases stay out of architecture files', () => {
   it('rejects a use case table in an architecture file', () => {
     expect(checkIds([], [], [doc('UC-CORE-001', 'planned')])).toEqual([

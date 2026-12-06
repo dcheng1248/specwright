@@ -1,8 +1,8 @@
 # Brief: <short title>
 
-The brief is the plan PR's body. Its job is to give the reviewer a clear picture of the plan without opening `tasks.md` or the docs. Say what changes and how it behaves. Don't just list paths, IDs or yes/no answers.
+The brief is the plan PR's body. Its job is to give the reviewer a clear picture of the plan without opening `tasks.md` or the docs. Say what changes and how it behaves. Don't just list paths, IDs or yes/no answers. Assume the reviewer doesn't remember the code: when you name a type, module or file, say in a few words what it is.
 
-Everything from the title to "What you'll see" must fit on one screen. Keep the sections below it short too.
+Everything from the title to "Screenshots" must fit on one screen. Keep the sections below it short too.
 
 ## Changes since last review
 Only on revisions. Say what moved since the last review and why, one line each. Otherwise leave this section out.
@@ -21,29 +21,33 @@ What changes for the player or caller, one or two lines each, describing the beh
 Choices the issue left open that the plan made: values, placement, ordering, names. Give each choice and its reason in one line. Write "None" if there are none.
 - 
 
-## What you'll see
-Screens added or changed, matching the scenarios in `packages/web/screenshots.json`, one line each on what appears. Write "Nothing visible" if there are none.
-- 
+## Screenshots
+The screens the pipeline will photograph for review: one line per scenario in `packages/web/screenshots.json` that is added or changed, saying what the screenshot shows. Write "Nothing visible" if there are none.
+- `scenario-id`: what it shows
 
 ## Use cases
-For each added use case, state its rules in plain words: what triggers it, what happens, and the edge cases and rejections. For each changed use case, write only what differs as "before → after" bullets. Name where exact values live, such as `BALANCE.upkeep`, rather than repeating them. Write "None" if there are none.
+High level only: what the player or caller can now do, and the rules that matter to a reviewer. One short line per use case or sub-case (`UC-CORE-026a`, `UC-CORE-026b`, ...). No function names, arguments, rejection codes, check order or values. Those are in the docs and `tasks.md`. Write "None" if there are none.
 
-**Added `UC-...` <title>**
-- 
+**Added**
+- `UC-...a` <title>: one line.
 
-**Changed `UC-...` <title>**
-- before → after
+**Changed**
+- `UC-...` <title>: before → after, in one line.
 
 ## Architecture
-Draw the module or class structure after the change as a Mermaid diagram, then write one or two lines on what changed and why. Write "No change" if nothing does.
+Two levels, so the reviewer can zoom in:
+1. **Modules.** Always draw the same top-level diagram: `web`, `content` and `core` and their dependencies, with each module this plan touches coloured as changed. Under it, one line per changed module on what changes there.
+2. **Inside each changed module.** One diagram per changed module, showing only the parts involved (files, types or classes, each labelled with what it holds or does in a few words) and how they connect, coloured as added, changed or removed. Under it, one or two lines on what changed and why.
+
+Write "No change" under a level if nothing there changes.
 
 ## Data flow
-Draw it in the same format as Architecture, or write "No change".
+Walk the reviewer through what happens when the player uses the new or changed feature, as a Mermaid `sequenceDiagram` with `Player`, `web`, `content` and `core` as participants. Label each message with what the data means in plain words, such as "chosen 將軍, size and name", not type or function names. Wrap new steps in `rect rgb(216,245,216)` and changed steps in `rect rgb(255,241,194)`. Draw one diagram per feature whose flow differs, and at most three. Under each, one line on anything surprising, such as data that isn't saved in the state. Write "No change" if no data moves differently.
 
 Diagrams use these styles. Write the legend line under each diagram. Mark a new or changed edge by adding `(new)` or `(changed)` to its label. Always put edge labels and node text in double quotes, or brackets, parentheses and `%` break the diagram:
 ```
 A -->|"PalaceId (changed)"| B
-N["renderPlayScreen(screen, text)"]:::changed
+N["renderPlayScreen: draws a palace screen"]:::changed
 ```
 ```
 classDef added fill:#d8f5d8,stroke:#2e7d32
@@ -53,10 +57,12 @@ classDef removed fill:#fde2e2,stroke:#c62828,stroke-dasharray:5 5
 Legend: green = new, amber = changed, red dashed = removed.
 
 ## Schema and interface changes
-One bullet per change: the name, what changed, and why. End with one line on migration: what happens to existing saves or data. Write "None" if there are none.
+One bullet per change. Start with the name, its module and what it is or holds, in plain words, then the change and why. For example: "`Army` (core; the nation's troops: soldier count, training and drill timing) adds `legions`, the list of 軍團, so ...". End with one line on migration: what happens to existing saves or data. Write "None" if there are none.
 - 
 
 <details><summary>Full diff</summary>
+
+Add a short comment on each changed or new type saying what it holds.
 
 ```diff
 ```

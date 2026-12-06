@@ -14,17 +14,19 @@ Fail the audit if any of these is true:
 4. The plan misses a requirement in the issue or adds work nobody asked for.
 5. The risk rating is lower than `docs/harness/risk-rules.md` allows.
 6. Tasks are out of dependency order, or a task does not name the `ARCHITECTURE.md` and `USE_CASES.md` files to read.
-7. The brief's top part (title to "What you'll see") is longer than about one screen, or a section further down is long-winded.
+7. The brief's top part (title to "Screenshots") is longer than about one screen, or a section further down is long-winded. The "Use cases" section is long-winded if it has function names, arguments, rejection codes or check order, or more than one short line per use case or sub-case.
 8. The work breaks the originality rule in `CLAUDE.md`, or names an existing game.
 9. An architecture file (`docs/architecture.md` or a `packages/*/ARCHITECTURE.md`) changes although the structure does not: module boundaries, dependencies, data flow, the shape of `GameState` or schemas, a public interface, or a shared pattern. Behaviour belongs in `USE_CASES.md`.
 10. A doc change adds exact values, such as numbers, balance values, colours, sizes, positions, fonts, wording or element IDs. Those belong in `tasks.md` and the code. Naming where a value lives, such as `BALANCE.upkeep`, is fine.
 11. The brief does not follow `.agent/brief-template.md`. In particular, fail it if:
    - a section is missing,
-   - an added use case is listed without its rules,
+   - an added use case or sub-case has no line of its own,
    - a changed use case has no "before → after",
-   - the structure or data flow changes but its section has no diagram,
+   - the structure changes but "Architecture" lacks the module diagram with the changed modules coloured, or a diagram for each changed module,
+   - the data flow changes but "Data flow" has no sequence diagram, or its messages are labelled with type or function names instead of what the data means,
    - a diagram has an edge label or node text that is not in double quotes (Mermaid fails on brackets, parentheses or `%` outside quotes),
-   - a schema or interface change has no bullet of its own,
+   - a schema or interface change has no bullet of its own, or its bullet doesn't say what the type holds,
    - a value or choice the issue left open is missing from "Decisions to review".
+12. A new or changed use case in a `USE_CASES.md` is long-winded: one use case or sub-case holds more than one rule, or runs past two short sentences, instead of being split into sub-cases (`UC-<MODULE>-NNNa`, `NNNb`, ...).
 
 Return `pass` and a list of specific `problems`. An empty list means `pass` is true.

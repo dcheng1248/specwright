@@ -18,13 +18,14 @@ Answers already given under "Questions and your answers" are binding. Ask again 
 ## When the issue is clear
 1. Read `CLAUDE.md`, `docs/architecture.md`, and the `ARCHITECTURE.md` and `USE_CASES.md` of each affected module.
 2. Update the spec, following "What goes where" in `docs/architecture.md`:
-   - **Use cases** go in the module's `USE_CASES.md`. Add `UC-<MODULE>-NNN` IDs for new ones and change existing ones where behaviour changes. Describe behaviour as a player or caller sees it.
+   - **Use cases** go in the module's `USE_CASES.md`. Add `UC-<MODULE>-NNN` IDs for new ones and change existing ones where behaviour changes. Describe behaviour as a player or caller sees it. Follow the use case rules in `CLAUDE.md`: if a use case has more than one rule, split it into sub-cases `UC-<MODULE>-NNNa`, `NNNb` and so on, one rule each in one or two short sentences. When you change a long existing use case, split the part you change.
    - **Architecture files** (`docs/architecture.md`, `packages/*/ARCHITECTURE.md`) change only when the structure changes: module boundaries, dependencies, data flow, the shape of `GameState` or schemas, a public interface, or a shared pattern. Most issues leave them untouched.
    - **Exact values** never go in docs: numbers, balance values, colours, sizes, positions, fonts, wording and element IDs. They go in `tasks.md` and the code. Docs may name where a value lives, such as `BALANCE.upkeep`.
 3. Write `.agent/plans/issue-<N>/brief.md` from `.agent/brief-template.md`, keeping every section and following its instructions. The reader is a reviewer who will not open `tasks.md` or the docs, so describe what changes and how it behaves, not just which paths or IDs change:
-   - Under "Use cases", write out the rules of each added use case. For each changed one, write what changes as "before → after".
-   - Under "Architecture" and "Data flow", draw a diagram of the result whenever the structure or data flow changes, using the template's styles for new, changed and removed parts.
-   - Under "Schema and interface changes", describe each change in its own bullet.
+   - Under "Use cases", stay high level: one short line per added use case or sub-case, and one "before → after" line per changed one. Leave out function names, arguments, rejection codes and check order.
+   - Under "Architecture", draw the module diagram with the changed modules coloured, then one diagram per changed module with its changed parts coloured.
+   - Under "Data flow", walk through what happens when the player uses the feature, labelling each message with what the data means.
+   - Under "Schema and interface changes", give each change its own bullet, saying first what the type holds.
    - List every value or choice you made that the issue left open under "Decisions to review".
    - Under "## Core paths", list every path in `.agent/core-paths.yml` the work will change. A test file such as `state.test.ts` is covered when the file it tests is listed. List it only if that file is not.
 4. Rate risk using `docs/harness/risk-rules.md`.
