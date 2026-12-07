@@ -18,7 +18,9 @@ What changes for the user or caller, one or two lines each, describing the behav
 `low`, `medium` or `high`, with one line of reasoning from `docs/harness/risk-rules.md`. If shared state, stored data or a schema changes, say whether the change is additive or breaking.
 
 ## Decisions to review
-Choices the issue left open that the plan made: values, placement, ordering, names. Give each choice and its reason in one line. Write "None" if there are none.
+**Decisions to review** are choices someone could see or judge from outside the code: behaviour, wording users or callers see, values, placement, ordering, and names users or callers see. List each one the issue left open, with its reason, in one sentence. Write "None" if there are none.
+
+**Design choices** are internal choices: storage shape, helper structure, seed or randomness handling, reuse of IDs, and the like. They go under "Architecture", not here.
 - 
 
 ## Screenshots
@@ -37,7 +39,7 @@ High level only: what the user or caller can now do, and the rules that matter t
 ## Architecture
 Two levels, so the reviewer can zoom in:
 1. **Modules.** Always draw the same top-level diagram: every module in `.agent/config.yml` and its `depends_on`, with each module this plan touches coloured as changed. Under it, one line per changed module on what changes there.
-2. **Inside each changed module.** One diagram per changed module, showing only the parts involved (files, types or classes, each labelled with what it holds or does in a few words) and how they connect, coloured as added, changed or removed. Under it, one or two lines on what changed and why.
+2. **Inside each changed module.** One diagram per changed module, showing only the parts involved (files, types or classes, each labelled with what it holds or does in a few words) and how they connect, coloured as added, changed or removed. Under it, one or two lines on what changed and why, then "Design choices:" with every design choice in that module, one line each with its reason. Write "None" after it if there are none.
 
 Write "No change" under a level if nothing there changes.
 

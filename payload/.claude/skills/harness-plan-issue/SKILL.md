@@ -13,7 +13,13 @@ Before planning, list what you would have to guess: behaviour, scope, wording, d
 - `questions`: specific questions, each answerable on its own
 - `pr_title`: an empty string, `risk`: `low`, `thread_replies`: `[]`
 
+A reasonable default is a decision to review that the issue, the docs or the existing behaviour points to: make it and list it. A guess is one that nothing points to: ask about it. If more than about six decisions to review would be left open, return `questions` even when each has a reasonable default: the issue is under-specified, and the human should settle them before planning. Design choices don't count towards this limit.
+
 Answers already given under "Questions and your answers" are binding. Ask again only about what is still unclear.
+
+## Two kinds of choices
+- **Decisions to review** are choices someone could see or judge from outside the code: behaviour, wording users or callers see, values, placement, ordering, and names users or callers see. They go under "Decisions to review" in the brief.
+- **Design choices** are internal choices: storage shape, helper structure, seed or randomness handling, reuse of IDs, and the like. They go under "Architecture" in the brief, one line each under the diagram of their module.
 
 ## The repo's layout
 `.agent/config.yml` describes this repo. From it you need:
@@ -30,17 +36,17 @@ Answers already given under "Questions and your answers" are binding. Ask again 
    - **Exact values** never go in docs: numbers, tuning values, colours, sizes, positions, fonts, wording and element IDs. They go in `tasks.md` and the code. Docs may name where a value lives, such as `LIMITS.maxUpload`.
 3. Write `.agent/plans/issue-<N>/brief.md` from `.agent/brief-template.md`, keeping every section and following its instructions. The reader is a reviewer who will not open `tasks.md` or the docs, so describe what changes and how it behaves, not just which paths or IDs change:
    - Under "Use cases", stay high level: one short line per added use case or sub-case, and one "before → after" line per changed one. Leave out function names, arguments, rejection codes and check order.
-   - Under "Architecture", draw the module diagram with the changed modules coloured, then one diagram per changed module with its changed parts coloured.
+   - Under "Architecture", draw the module diagram with the changed modules coloured, then one diagram per changed module with its changed parts coloured. Under each module diagram, list every design choice in that module, one line each with its reason. The reviewer reads only the brief, so every design choice in `tasks.md` appears here.
    - Under "Data flow", walk through what happens when the user uses the feature, labelling each message with what the data means.
    - Under "Schema and interface changes", give each change its own bullet, saying first what the type holds.
-   - List every value or choice you made that the issue left open under "Decisions to review".
+   - List every decision to review you made that the issue left open under "Decisions to review", one sentence each. Design choices go under "Architecture" instead.
    - Under "## Core paths", list every path matching `core_paths` in `.agent/config.yml` that the work will change. A test file such as `state.test.ts` is covered when the file it tests is listed. List it only if that file is not.
 4. Rate risk using `docs/harness/risk-rules.md`.
 5. Write `.agent/plans/issue-<N>/tasks.md` following `upstream-writing-plans.md` in this folder, with these overrides:
    - Save to `tasks.md` as above. Skip its "Execution Handoff" section. Do not ask anyone to review or choose a method.
    - The spec is the issue plus the updated use cases and architecture docs. Exact values for this issue are written in the tasks.
-   - Order tasks by module dependency: a module comes after every module in its `depends_on`. End with a whole-repo task running the `commands.verify` command.
-   - Each task names the architecture and use case files its implementer must read, and produces one commit per module.
+   - Order tasks by module dependency: a module comes after every module in its `depends_on`. End with a whole-repo task that only runs the `commands.verify` command. It names no files to read.
+   - Every other task names the architecture and use case files its implementer must read, and produces one commit per module.
    - For a large non-mechanical cascade, stage it: add the new shape, migrate modules, remove the old one.
    - If `features.screenshots.enabled` is true and the issue adds or changes anything a user sees, a task updates the `features.screenshots.scenarios` file, so every new or changed screen has a scenario. Steps can only `click` or `waitFor` a CSS selector, so give the elements involved stable IDs.
 6. Return `status`: `ready`, a short `pr_title`, `risk`, and empty `questions`.
@@ -49,7 +55,7 @@ Answers already given under "Questions and your answers" are binding. Ask again 
 In `revise` mode, the "Human review" section is authoritative. Change only what it affects, update `tasks.md`, and fill "Changes since last review" at the top of the brief. Commits on the branch from a person are authoritative too. Put one reply per review comment in `thread_replies`, using the comment ID.
 
 ## Audit fixes
-If `.agent-run/context.md` has a "Plan audit problems" section, your earlier plan failed an independent audit and its files are still in place. Fix every listed problem in the docs, `brief.md` and `tasks.md`, and keep the rest. If a problem can only be fixed by guessing, return `questions` instead.
+If `.agent-run/context.md` has a "Plan audit problems" section, your earlier plan failed an independent audit and its files are still in place. Fix every listed problem in the docs, `brief.md` and `tasks.md`, and keep the rest. If a problem can only be fixed by guessing, return `questions` instead. If the audit says "Decisions to review" holds internal design, move each such line to "Architecture" under its module's diagram. That placement satisfies audit rule 11.
 
 ## Limits
 Do not change `.github/`, `.claude/`, or `.agent/` outside `.agent/plans/`. Do not commit or push; the workflow does that. Follow the project rules file (`rules.project`) if the config names one.
