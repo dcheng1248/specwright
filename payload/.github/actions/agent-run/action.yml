@@ -1,5 +1,7 @@
 name: Run agent
-description: Runs Claude Code with the credential selected by CLAUDE_AUTH.
+description: >-
+  The agent adapter: runs one agent with a skill prompt and returns a JSON result. See docs/harness/adapter.md
+  for the contract. The runner and login come from .agent/config.yml (CONFIG_AGENT_* variables from agent-setup).
 inputs:
   prompt:
     required: true
@@ -14,29 +16,55 @@ inputs:
   app-slug:
     description: The pipeline App, which starts these runs and must be allowed
     required: true
-  auth-mode:
-    description: oauth or api
-    default: oauth
   oauth-token:
+    description: The CLAUDE_CODE_OAUTH_TOKEN secret, for login oauth
     default: ''
   api-key:
+    description: The ANTHROPIC_API_KEY secret, for login api
     default: ''
   model:
     description: Model alias or ID, such as opus. Empty uses the default model.
     default: ''
 outputs:
   structured-output:
+    description: The result, as JSON matching the schema
     value: ${{ steps.claude.outputs.structured_output }}
   execution-file:
+    description: The run log, in Claude Code's JSON format, read by the metrics and helper checks
     value: ${{ steps.claude.outputs.execution_file }}
 runs:
   using: composite
   steps:
+    - shell: bash
+      run: |
+        if [ "$CONFIG_AGENT_RUNNER" != "claude-code" ]; then
+          echo "::error::No adapter for agent.runner '$CONFIG_AGENT_RUNNER' in .agent/config.yml. This version supports claude-code."
+          exit 1
+        fi
     - id: schema
       shell: bash
       env:
         SCHEMA_FILE: ${{ inputs.schema }}
       run: echo "json=$(jq -c . "$SCHEMA_FILE")" >> "$GITHUB_OUTPUT"
+
+    # Cloud logins exchange the job's GitHub OIDC token, so the workflow needs `id-token: write`.
+    - if: env.CONFIG_AGENT_LOGIN == 'bedrock'
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ env.CONFIG_LOGIN_ROLE_TO_ASSUME }}
+        aws-region: ${{ env.AWS_REGION }}
+    - if: env.CONFIG_AGENT_LOGIN == 'vertex'
+      uses: google-github-actions/auth@v2
+      with:
+        workload_identity_provider: ${{ env.CONFIG_LOGIN_WORKLOAD_IDENTITY_PROVIDER }}
+        service_account: ${{ env.CONFIG_LOGIN_SERVICE_ACCOUNT }}
+    - if: env.CONFIG_AGENT_LOGIN == 'foundry'
+      uses: azure/login@v2
+      with:
+        client-id: ${{ env.CONFIG_LOGIN_CLIENT_ID }}
+        tenant-id: ${{ env.CONFIG_LOGIN_TENANT_ID }}
+        subscription-id: ${{ env.CONFIG_LOGIN_SUBSCRIPTION_ID }}
+
     - id: claude
       uses: anthropics/claude-code-action@v1
       env:
@@ -46,8 +74,15 @@ runs:
       with:
         github_token: ${{ inputs.token }}
         allowed_bots: ${{ inputs.app-slug }},${{ inputs.app-slug }}[bot]
-        claude_code_oauth_token: ${{ inputs.auth-mode != 'api' && inputs.oauth-token || '' }}
-        anthropic_api_key: ${{ inputs.auth-mode == 'api' && inputs.api-key || '' }}
+        claude_code_oauth_token: ${{ env.CONFIG_AGENT_LOGIN == 'oauth' && inputs.oauth-token || '' }}
+        anthropic_api_key: ${{ env.CONFIG_AGENT_LOGIN == 'api' && inputs.api-key || '' }}
+        anthropic_federation_rule_id: ${{ env.CONFIG_AGENT_LOGIN == 'federation' && env.CONFIG_LOGIN_FEDERATION_RULE_ID || '' }}
+        anthropic_organization_id: ${{ env.CONFIG_AGENT_LOGIN == 'federation' && env.CONFIG_LOGIN_ORGANIZATION_ID || '' }}
+        anthropic_service_account_id: ${{ env.CONFIG_AGENT_LOGIN == 'federation' && env.CONFIG_LOGIN_SERVICE_ACCOUNT_ID || '' }}
+        anthropic_workspace_id: ${{ env.CONFIG_AGENT_LOGIN == 'federation' && env.CONFIG_LOGIN_WORKSPACE_ID || '' }}
+        use_bedrock: ${{ env.CONFIG_AGENT_LOGIN == 'bedrock' }}
+        use_vertex: ${{ env.CONFIG_AGENT_LOGIN == 'vertex' }}
+        use_foundry: ${{ env.CONFIG_AGENT_LOGIN == 'foundry' }}
         prompt: ${{ inputs.prompt }}
         claude_args: |
           --allowedTools "${{ inputs.tools }}"

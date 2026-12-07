@@ -7,6 +7,7 @@ How the pipeline is wired. For what you do day to day, see `operations.md`. When
 - **Config** in `.agent/config.yml`: the repo's commands, spec docs, modules, owners, core and risk paths, models and optional features. Scripts read it directly; workflows get its values as `CONFIG_*` variables from `.github/actions/agent-setup`. `check-config.mjs` checks it.
 - **Scripts** in `.agent/scripts/`, with their own dependencies in `.agent/package.json`, apart from the project's. They decide the next step and change labels, comments and branches. The decision logic is pure and tested (`lib/decide.mjs`, `lib/rules.mjs`).
 - **Skills** in `.claude/skills/`. These are the instructions the agents follow: `harness-plan-issue`, `harness-audit-plan`, `harness-implement-plan`, `harness-review-code` and `harness-review-against-docs`.
+- **The agent adapter**, `.github/actions/agent-run`: the one place that runs an agent tool and signs it in. See `adapter.md` and `auth.md`.
 - **A GitHub App**, which every workflow acts as. It is why the pipeline's comments and review requests reach you as notifications.
 - **State**, all kept on GitHub: labels, one bookkeeping comment per PR (`<!-- agent-state: … -->`), and the `agent-metrics` and `agent-screenshots` branches.
 

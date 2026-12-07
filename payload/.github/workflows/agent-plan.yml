@@ -22,7 +22,6 @@ env:
   ISSUE: ${{ inputs.issue }}
   PR: ${{ inputs.pr }}
   MODE: ${{ inputs.mode }}
-  CLAUDE_AUTH: ${{ vars.CLAUDE_AUTH }}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -55,7 +54,6 @@ jobs:
           model: ${{ env.CONFIG_MODEL_PLANNER }}
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
-          auth-mode: ${{ vars.CLAUDE_AUTH }}
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always() && steps.plan.outcome != 'skipped'
@@ -85,7 +83,6 @@ jobs:
           model: ${{ env.CONFIG_MODEL_AUDITOR }}
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
-          auth-mode: ${{ vars.CLAUDE_AUTH }}
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always() && steps.audit.outcome != 'skipped'
@@ -110,7 +107,6 @@ jobs:
           model: ${{ env.CONFIG_MODEL_PLANNER }}
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
-          auth-mode: ${{ vars.CLAUDE_AUTH }}
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always() && steps.replan.outcome != 'skipped'
@@ -141,7 +137,6 @@ jobs:
           model: ${{ env.CONFIG_MODEL_AUDITOR }}
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
-          auth-mode: ${{ vars.CLAUDE_AUTH }}
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always() && steps.reaudit.outcome != 'skipped'

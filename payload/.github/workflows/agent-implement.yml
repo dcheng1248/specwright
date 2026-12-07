@@ -22,7 +22,6 @@ env:
   ISSUE: ${{ inputs.issue }}
   PR: ${{ inputs.pr }}
   MODE: ${{ inputs.mode }}
-  CLAUDE_AUTH: ${{ vars.CLAUDE_AUTH }}
 jobs:
   implement:
     runs-on: ubuntu-latest
@@ -56,7 +55,6 @@ jobs:
           model: ${{ env.CONFIG_MODEL_IMPLEMENTER }}
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
-          auth-mode: ${{ vars.CLAUDE_AUTH }}
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           api-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - if: always() && steps.agent.outcome != 'skipped'

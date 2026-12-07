@@ -67,6 +67,14 @@ models:
   implementer: ""
   reviewer: opus
 
+# How agents run and sign in. Secrets never go here: an API key or subscription token
+# is a GitHub secret (ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN). See docs/harness/auth.md.
+agent:
+  runner: claude-code   # the agent tool; the only adapter so far
+  login: api            # api, oauth (subscription), federation, bedrock, vertex or foundry
+  login_settings: {}    # IDs a cloud login needs, e.g. role_to_assume for bedrock
+  env: {}               # provider variables, e.g. AWS_REGION or ANTHROPIC_VERTEX_PROJECT_ID
+
 features:
   metrics: true
   screenshots:

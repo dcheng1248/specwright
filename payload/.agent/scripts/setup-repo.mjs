@@ -38,15 +38,17 @@ for (const [name, [color, description]] of Object.entries(LABELS)) {
   gh(['label', 'create', name, '--repo', repo(), '--color', color, '--description', description, '--force']);
 }
 
-for (const [name, value] of Object.entries({ MAX_ACTIVE_ISSUES: '1', CLAUDE_AUTH: 'oauth' })) {
+for (const [name, value] of Object.entries({ MAX_ACTIVE_ISSUES: '1' })) {
   gh(['variable', 'set', name, '--repo', repo(), '--body', value]);
 }
 
-// Older installs kept reviewers in a variable. The config replaces it.
-try {
-  gh(['variable', 'delete', 'AGENT_REVIEWERS', '--repo', repo()]);
-} catch {
-  // Not set.
+// Older installs kept reviewers and the login in variables. The config replaces them.
+for (const name of ['AGENT_REVIEWERS', 'CLAUDE_AUTH']) {
+  try {
+    gh(['variable', 'delete', name, '--repo', repo()]);
+  } catch {
+    // Not set.
+  }
 }
 
 const config = loadConfig();
