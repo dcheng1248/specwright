@@ -4,7 +4,7 @@ import { issueFromBranch, parseReviewers, routeEvent } from './lib/decide.mjs';
 import { api, apiList, getState, labelNames, prForBranch } from './lib/github.mjs';
 
 const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-const reviewers = parseReviewers(process.env.AGENT_REVIEWERS);
+const reviewers = parseReviewers(process.env.CONFIG_REVIEWERS);
 
 const describePr = (raw) => ({
   isAgent: issueFromBranch(raw.head.ref) !== null,

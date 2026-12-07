@@ -16,12 +16,12 @@ What to do when the pipeline is stuck or a run failed. To see how the parts fit 
 | `/replan` | On its own line in your **review summary** on the PR | Plans again from scratch |
 | `/resume` | A comment on the **PR**, starting the comment | Continues a PR paused with `needs-human` at `stage:agent-review` |
 
-Only accounts in `AGENT_REVIEWERS` count. When you post a command from Git Bash with `gh`, set `MSYS_NO_PATHCONV=1` first. Otherwise Git Bash rewrites `/resume` into a Windows path.
+Only owners and reviewers in `.agent/config.yml` count. When you post a command from Git Bash with `gh`, set `MSYS_NO_PATHCONV=1` first. Otherwise Git Bash rewrites `/resume` into a Windows path.
 
 ## Symptoms
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Issue has `ready-for-agent` but nothing starts | Another issue is running (`MAX_ACTIVE_ISSUES`), an open "blocked by" link, or the issue or label came from an account outside `AGENT_REVIEWERS` | The dispatch run log says which. Dispatch also reruns every hour |
+| Issue has `ready-for-agent` but nothing starts | Another issue is running (`MAX_ACTIVE_ISSUES`), an open "blocked by" link, or the issue or label came from an account outside the config's owners and reviewers | The dispatch run log says which. Dispatch also reruns every hour |
 | Issue has `needs-clarification` | The planner has questions | Answer with `/answer`. If an answer changes the requirements, also edit the issue text so the reviewer sees the same thing |
 | Issue has `needs-human` after "failed its audit twice" | The plan broke an audit rule twice. Sometimes the audit rule itself is wrong | If the plan is at fault, edit the issue to clear it up. If the rule is wrong, fix the harness and merge first. Then remove `needs-human` and `agent:in-progress`, and add `ready-for-agent` |
 | "The plan run failed" (or audit, plan-retry, audit-retry) | The agent crashed, hit a limit, or wrote no plan | Same retry as above. A retry plans from scratch, so put anything from your review into the issue text first |
@@ -37,7 +37,7 @@ Only accounts in `AGENT_REVIEWERS` count. When you post a command from Git Bash 
 | A run failed in "prepare branch" at `git diff --quiet` | The branch's harness files differ from `main`'s | Make the harness on the branch match `main`, push, and retry |
 | You requested changes on a plan but it looks unchanged | The revision is still running, or your page is stale | Check the PR's commits and the brief's "Changes since last review". Reload. In "Files changed", view all commits |
 | You approved but nothing merged | The approval was on an older commit, or checks are still running | Approve the latest commit. Auto-merge waits for the required checks |
-| A slash command did nothing | Wrong place, not at the start of the comment, an account outside `AGENT_REVIEWERS`, or the wrong stage | See the table above. `/resume` replies when it doesn't apply |
+| A slash command did nothing | Wrong place, not at the start of the comment, an account outside the config's owners and reviewers, or the wrong stage | See the table above. `/resume` replies when it doesn't apply |
 | A run hit the job's time limit | The work was too big for one run. Nothing is saved | Request changes to retry. If it keeps happening, split the issue |
 
 ## After fixing a harness bug

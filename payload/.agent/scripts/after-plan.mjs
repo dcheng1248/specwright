@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { askForReview, runUrl } from './lib/actions.mjs';
-import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, reviewersFromEnv, setStage, updateState } from './lib/github.mjs';
+import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, ownersFromEnv, setStage, updateState } from './lib/github.mjs';
 import { auditFeedback } from './lib/audit.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { loadConfig } from './lib/config.mjs';
@@ -26,7 +26,7 @@ function needsHuman(message) {
 }
 
 function askQuestions() {
-  const mentions = reviewersFromEnv().map((name) => `@${name}`).join(' ');
+  const mentions = ownersFromEnv().map((name) => `@${name}`).join(' ');
   const questions = plan.questions.map((question, index) => `${index + 1}. ${question}`).join('\n');
   comment(issue, `<!-- agent-questions -->\n${mentions} The planner needs answers before it can continue.\n\n${questions}\n\nReply with a comment starting \`/answer\`.`);
   addLabels(issue, ['needs-clarification']);

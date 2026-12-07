@@ -94,5 +94,6 @@ export function pushBranch(branch, commit = 'HEAD') {
   }
 }
 
-export const reviewersFromEnv = () =>
-  (process.env.AGENT_REVIEWERS ?? '').split(',').map((name) => name.trim()).filter(Boolean);
+/** The default owners from the config: asked to review agent PRs. */
+export const ownersFromEnv = () =>
+  (process.env.CONFIG_OWNERS ?? '').split(',').map((name) => name.trim()).filter(Boolean);

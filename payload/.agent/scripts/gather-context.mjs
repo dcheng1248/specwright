@@ -5,7 +5,7 @@ import { parseReviewers } from './lib/decide.mjs';
 import { api, apiList, getState, repo } from './lib/github.mjs';
 
 const { ISSUE: issueNumber, PR: prNumber, MODE: mode } = process.env;
-const reviewers = parseReviewers(process.env.AGENT_REVIEWERS);
+const reviewers = parseReviewers(process.env.CONFIG_REVIEWERS);
 const allowed = (user) => reviewers.includes(user.login.toLowerCase());
 const isBot = (item) => item.user.type === 'Bot';
 const parts = [`# Run context\n\nMode: ${mode}`];
