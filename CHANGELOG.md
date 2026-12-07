@@ -2,6 +2,12 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.2
+
+### Fixes
+- Plan briefs: Architecture diagram nodes now hold only a name, such as `CM["model/consorts.ts"]` or `GS["GameState"]`, so GitHub no longer clips or badly wraps long node text, which was worst with Chinese, Japanese or Korean names. What each coloured part does or what changed goes in one short line per node under its module's diagram, above "Design choices:". Edge labels and Data flow message labels are kept to a few words. Every diagram starts with `%%{init: {"themeCSS": "foreignObject { overflow: visible; }"}}%%`, so a label is no longer cut off when the reader's font is wider than the one Mermaid measured with.
+- Plan audit: rule 11 fails a node whose text holds more than a name, a coloured node with no line under its diagram, an edge or message label longer than a few words, and a diagram without the `themeCSS` line. Rule 7 doesn't count the per-node lines as long-winded if each is a single short line, and the top part of the brief (title to "Screenshots") may now be about one and a half screens instead of one. The template and planner say the same.
+
 ## 0.1.1
 
 ### Fixes
