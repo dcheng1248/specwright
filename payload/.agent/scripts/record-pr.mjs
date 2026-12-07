@@ -4,6 +4,10 @@ import { apiList, getState, labelNames } from './lib/github.mjs';
 import { FOLLOWUP_FIELDS, PR_FIELDS, buildScorecard, makeRecord, parseJsonl, waitingMs } from './lib/metrics.mjs';
 import { appendLines, readMetricsFile, writeMetricsFile } from './lib/store.mjs';
 
+if (process.env.CONFIG_METRICS === 'false') {
+  console.log('Metrics are off in the config.');
+  process.exit(0);
+}
 const { action, label, pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
 const now = new Date().toISOString();
 const followup = (type, number, linked = null) =>

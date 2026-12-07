@@ -6,7 +6,7 @@ export const changesUi = (files) => files.some((file) => UI_PATHS.test(file));
 const NAME = /^[a-z0-9-]+$/;
 const SELECTOR = /^[#.\w\-\[\]="' :>]+$/;
 
-/** Validates packages/web/screenshots.json and returns its scenarios. */
+/** Validates a scenario file (features.screenshots.scenarios in the config) and returns its scenarios. */
 export function parseScenarios(text) {
   const list = JSON.parse(text);
   if (!Array.isArray(list) || list.length === 0) throw new Error('screenshots.json must be a non-empty list');
@@ -52,7 +52,7 @@ export function uploads(results) {
   });
 }
 
-export function screenshotComment({ repo, branch, pr, sha, results }) {
+export function screenshotComment({ repo, branch, pr, sha, results, base = 'main', scenarios = 'the scenario file' }) {
   const short = sha.slice(0, 7);
   const url = (side, name) => `https://raw.githubusercontent.com/${repo}/${branch}/pr-${pr}/${short}/${side}/${name}.png`;
   const of = (status) => results.filter((shot) => shot.status === status);
@@ -60,7 +60,7 @@ export function screenshotComment({ repo, branch, pr, sha, results }) {
     '<!-- agent-screenshots -->',
     '## Screenshots',
     '',
-    `Commit \`${short}\` compared with \`main\`, using the screens listed in \`packages/web/screenshots.json\`.`,
+    `Commit \`${short}\` compared with \`${base}\`, using the screens listed in \`${scenarios}\`.`,
   ];
   if (results.length === 0) lines.push('', 'Screenshots could not be taken. See the agent review run log.');
 

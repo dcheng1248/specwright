@@ -4,7 +4,8 @@ import { failedRound, failureHint } from './lib/decide.mjs';
 import { REQUIRED_REVIEW_HELPERS, checkHelpers } from './lib/enforce.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { addLabels, api, comment, gh, getState, labelNames, prFiles, removeLabel, repo, setStage, updateState } from './lib/github.mjs';
-import { classifyRisk, loadLists, maxRisk } from './lib/rules.mjs';
+import { loadConfig } from './lib/config.mjs';
+import { classifyRisk, maxRisk, riskOptions } from './lib/rules.mjs';
 
 const { ISSUE: issue, PR: pr, REVIEWED_SHA: sha, VERDICT: raw, EXECUTION_FILE } = process.env;
 const current = api(`pulls/${pr}`);
@@ -32,7 +33,7 @@ if (problem) {
   process.exit(1);
 }
 
-const floor = classifyRisk(prFiles(pr), { corePaths: loadLists('core-paths.yml').core_paths, rules: loadLists('risk-rules.yml') });
+const floor = classifyRisk(prFiles(pr), riskOptions(loadConfig()));
 const labelled = labels.find((name) => name.startsWith('risk:'))?.slice(5) ?? 'low';
 const state = getState(pr);
 const risk = maxRisk(maxRisk(labelled, floor.level), verdict.risk ?? 'low');

@@ -1,0 +1,12 @@
+{
+  "name": "specwright-harness",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of the pipeline scripts. Kept apart from the project's own packages.",
+  "dependencies": {
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "yaml": "^2.8.1"
+  }
+}

@@ -1,22 +1,24 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { checkIds } from './lib/ids.mjs';
+// Checks use case IDs: every implemented use case has a test, every ID in a test is defined.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { loadConfig } from './lib/config.mjs';
+import { checkIds, untestedIds } from './lib/ids.mjs';
+import { matchesAny } from './lib/rules.mjs';
 
-const walk = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    return entry.isDirectory() ? walk(path) : [path];
-  });
+const config = loadConfig();
 const read = (files) => files.filter((file) => existsSync(file)).map((file) => readFileSync(file, 'utf8'));
+const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
 
-const modules = readdirSync('packages');
-const useCaseDocs = modules.map((name) => join('packages', name, 'USE_CASES.md'));
-const structuralDocs = ['docs/architecture.md', ...modules.map((name) => join('packages', name, 'ARCHITECTURE.md'))];
-const tests = modules.flatMap((name) => walk(join('packages', name, 'src'))).filter((file) => /\.test\.tsx?$/.test(file));
-const errors = checkIds(read(useCaseDocs), read(tests), read(structuralDocs));
+const useCaseDocs = read(config.modules.map((module) => module.use_cases));
+const structuralDocs = read([config.spec.architecture, ...config.modules.map((module) => module.architecture).filter(Boolean)]);
+const tests = read(tracked.filter((file) => matchesAny(file, config.spec.tests)));
+const options = { idPattern: config.spec.id_pattern };
+const errors = checkIds(useCaseDocs, tests, structuralDocs, options);
 
 if (errors.length > 0) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
+const untested = untestedIds(useCaseDocs, options);
+if (untested.length > 0) console.log(`Untested use cases (${untested.length}): ${untested.join(', ')}`);
 console.log('Use case IDs are consistent.');

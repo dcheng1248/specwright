@@ -1,5 +1,6 @@
 // Uploads changed and new screenshots to the agent-screenshots branch and keeps one PR comment up to date.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { loadConfig } from './lib/config.mjs';
 import { api, apiList, comment, prFiles, repo } from './lib/github.mjs';
 import { changesUi, screenshotComment, uploads } from './lib/screenshots.mjs';
 import { ensureBranch, putFile } from './lib/store.mjs';
@@ -7,6 +8,8 @@ import { ensureBranch, putFile } from './lib/store.mjs';
 const BRANCH = 'agent-screenshots';
 const DIR = '.agent-run/screenshots';
 const { PR: pr, REVIEWED_SHA: sha } = process.env;
+const config = loadConfig();
+const { enabled, ui_paths: uiPaths, scenarios } = config.features.screenshots;
 
 if (process.argv[2] === 'check') {
   appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changesUi(prFiles(pr))}\n`);
@@ -20,7 +23,7 @@ for (const { side, name } of uploads(results)) {
   putFile(BRANCH, `pr-${pr}/${sha.slice(0, 7)}/${side}/${name}.png`, content, `screenshots: PR ${pr} ${side} ${name}`);
 }
 
-const body = screenshotComment({ repo: repo(), branch: BRANCH, pr, sha, results });
+const body = screenshotComment({ repo: repo(), branch: BRANCH, pr, sha, results, base: config.target_branch, scenarios });
 const existing = apiList(`issues/${pr}/comments`).find(
   (item) => item.user.type === 'Bot' && item.body.startsWith('<!-- agent-screenshots -->'),
 );

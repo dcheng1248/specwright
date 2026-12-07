@@ -11,22 +11,22 @@ Only on revisions. Say what moved since the last review and why, one line each. 
 Two or three sentences.
 
 ## Features
-What changes for the player or caller, one or two lines each, describing the behaviour. No IDs.
+What changes for the user or caller, one or two lines each, describing the behaviour. No IDs.
 - 
 
 ## Risk
-`low`, `medium` or `high`, with one line of reasoning from `docs/harness/risk-rules.md`. If `GameState` or a schema changes, say whether the change is additive or breaking.
+`low`, `medium` or `high`, with one line of reasoning from `docs/harness/risk-rules.md`. If shared state, stored data or a schema changes, say whether the change is additive or breaking.
 
 ## Decisions to review
 Choices the issue left open that the plan made: values, placement, ordering, names. Give each choice and its reason in one line. Write "None" if there are none.
 - 
 
 ## Screenshots
-The screens the pipeline will photograph for review: one line per scenario in `packages/web/screenshots.json` that is added or changed, saying what the screenshot shows. Write "Nothing visible" if there are none.
+The screens the pipeline will photograph for review: one line per scenario in the screenshot scenario file (`features.screenshots.scenarios` in `.agent/config.yml`) that is added or changed, saying what the screenshot shows. Write "Nothing visible" if there are none, or "Screenshots are off" if the config turns them off.
 - `scenario-id`: what it shows
 
 ## Use cases
-High level only: what the player or caller can now do, and the rules that matter to a reviewer. One short line per use case or sub-case (`UC-CORE-026a`, `UC-CORE-026b`, ...). No function names, arguments, rejection codes, check order or values. Those are in the docs and `tasks.md`. Write "None" if there are none.
+High level only: what the user or caller can now do, and the rules that matter to a reviewer. One short line per use case or sub-case (for example `UC-CORE-026a`, `UC-CORE-026b`, ...). No function names, arguments, rejection codes, check order or values. Those are in the docs and `tasks.md`. Write "None" if there are none.
 
 **Added**
 - `UC-...a` <title>: one line.
@@ -36,18 +36,18 @@ High level only: what the player or caller can now do, and the rules that matter
 
 ## Architecture
 Two levels, so the reviewer can zoom in:
-1. **Modules.** Always draw the same top-level diagram: `web`, `content` and `core` and their dependencies, with each module this plan touches coloured as changed. Under it, one line per changed module on what changes there.
+1. **Modules.** Always draw the same top-level diagram: every module in `.agent/config.yml` and its `depends_on`, with each module this plan touches coloured as changed. Under it, one line per changed module on what changes there.
 2. **Inside each changed module.** One diagram per changed module, showing only the parts involved (files, types or classes, each labelled with what it holds or does in a few words) and how they connect, coloured as added, changed or removed. Under it, one or two lines on what changed and why.
 
 Write "No change" under a level if nothing there changes.
 
 ## Data flow
-Walk the reviewer through what happens when the player uses the new or changed feature, as a Mermaid `sequenceDiagram` with `Player`, `web`, `content` and `core` as participants. Label each message with what the data means in plain words, such as "chosen 將軍, size and name", not type or function names. Wrap new steps in `rect rgb(216,245,216)` and changed steps in `rect rgb(255,241,194)`. Draw one diagram per feature whose flow differs, and at most three. Under each, one line on anything surprising, such as data that isn't saved in the state. Write "No change" if no data moves differently.
+Walk the reviewer through what happens when the user uses the new or changed feature, as a Mermaid `sequenceDiagram` with `User` and the modules involved as participants. Label each message with what the data means in plain words, such as "chosen file, size and name", not type or function names. Wrap new steps in `rect rgb(216,245,216)` and changed steps in `rect rgb(255,241,194)`. Draw one diagram per feature whose flow differs, and at most three. Under each, one line on anything surprising, such as data that isn't stored. Write "No change" if no data moves differently.
 
 Diagrams use these styles. Write the legend line under each diagram. Mark a new or changed edge by adding `(new)` or `(changed)` to its label. Always put edge labels and node text in double quotes, or brackets, parentheses and `%` break the diagram:
 ```
-A -->|"PalaceId (changed)"| B
-N["renderPlayScreen: draws a palace screen"]:::changed
+A -->|"UserId (changed)"| B
+N["renderProfile: draws the profile page"]:::changed
 ```
 ```
 classDef added fill:#d8f5d8,stroke:#2e7d32
@@ -57,7 +57,7 @@ classDef removed fill:#fde2e2,stroke:#c62828,stroke-dasharray:5 5
 Legend: green = new, amber = changed, red dashed = removed.
 
 ## Schema and interface changes
-One bullet per change. Start with the name, its module and what it is or holds, in plain words, then the change and why. For example: "`Army` (core; the nation's troops: soldier count, training and drill timing) adds `legions`, the list of 軍團, so ...". End with one line on migration: what happens to existing saves or data. Write "None" if there are none.
+One bullet per change. Start with the name, its module and what it is or holds, in plain words, then the change and why. For example: "`Account` (core; a signed-up user: email, plan and limits) adds `teams`, the teams the user belongs to, so ...". End with one line on migration: what happens to existing stored data. Write "None" if there are none.
 - 
 
 <details><summary>Full diff</summary>

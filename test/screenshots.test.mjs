@@ -1,14 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { sampleConfig } from './fixture.mjs';
 import { changesUi, classifyScreens, parseScenarios, screenshotComment, uploads } from '../payload/.agent/scripts/lib/screenshots.mjs';
 
 const shot = (name, extra = {}) => ({ name, description: `${name} screen`, ...extra });
 
+const uiPaths = sampleConfig().features.screenshots.ui_paths;
+
 describe('screen list', () => {
   it('detects UI changes', () => {
-    expect(changesUi(['packages/web/src/render.ts'])).toBe(true);
-    expect(changesUi(['packages/content/src/index.ts'])).toBe(true);
-    expect(changesUi(['packages/core/src/rng.ts', 'docs/architecture.md'])).toBe(false);
+    expect(changesUi(['packages/web/src/render.ts'], uiPaths)).toBe(true);
+    expect(changesUi(['packages/content/src/index.ts'], uiPaths)).toBe(true);
+    expect(changesUi(['packages/core/src/rng.ts', 'docs/architecture.md'], uiPaths)).toBe(false);
   });
 
   it('accepts a valid scenario file', () => {

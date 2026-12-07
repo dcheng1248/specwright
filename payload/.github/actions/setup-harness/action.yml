@@ -1,0 +1,18 @@
+name: Set up harness
+description: Installs Node and the pipeline scripts' own dependencies, then loads the config into CONFIG_* environment variables.
+inputs:
+  dir:
+    description: The harness folder, usually .agent or the copy in $HARNESS
+    default: .agent
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: lts/*
+    - shell: bash
+      env:
+        DIR: ${{ inputs.dir }}
+      run: |
+        npm ci --prefix "$DIR" --no-audit --no-fund --loglevel=error
+        node "$DIR/scripts/config-env.mjs"

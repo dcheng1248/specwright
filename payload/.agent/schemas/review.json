@@ -13,7 +13,7 @@
         "required": ["severity", "axis", "file", "summary"],
         "properties": {
           "severity": { "enum": ["critical", "important", "minor"] },
-          "axis": { "enum": ["standards", "spec", "docs", "originality"] },
+          "axis": { "enum": ["standards", "spec", "docs", "project"] },
           "file": { "type": "string" },
           "summary": { "type": "string" }
         }

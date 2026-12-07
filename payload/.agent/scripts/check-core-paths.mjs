@@ -1,6 +1,7 @@
 import { issueFromBranch } from './lib/decide.mjs';
 import { api, prFiles } from './lib/github.mjs';
-import { declaredCorePaths, loadLists, undeclaredCorePaths } from './lib/rules.mjs';
+import { loadConfig } from './lib/config.mjs';
+import { declaredCorePaths, undeclaredCorePaths } from './lib/rules.mjs';
 
 const issue = issueFromBranch(process.env.HEAD_REF);
 if (issue === null) {
@@ -12,7 +13,7 @@ const file = api(`contents/${path}?ref=${process.env.HEAD_SHA}`);
 const brief = Buffer.from(file.content, 'base64').toString('utf8');
 const undeclared = undeclaredCorePaths(
   prFiles(process.env.PR_NUMBER),
-  loadLists('core-paths.yml').core_paths,
+  loadConfig().core_paths,
   declaredCorePaths(brief),
 );
 if (undeclared.length > 0) {

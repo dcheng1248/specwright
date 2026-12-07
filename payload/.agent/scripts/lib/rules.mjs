@@ -1,37 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-export const AGENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-/** Parses the small YAML subset used here: top-level keys holding lists of strings. */
-export function parseLists(text) {
-  const result = {};
-  let key = null;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/\s+#.*$/, '').trimEnd();
-    if (!line.trim() || line.trimStart().startsWith('#')) continue;
-    const heading = /^([A-Za-z_]+):$/.exec(line);
-    const item = /^\s+-\s+["']?(.+?)["']?$/.exec(line);
-    if (heading) {
-      key = heading[1];
-      result[key] = [];
-    } else if (item && key) {
-      result[key].push(item[1]);
-    } else {
-      throw new Error(`Unsupported line: ${line}`);
-    }
-  }
-  return result;
-}
-
-export const loadLists = (name) => parseLists(readFileSync(join(AGENT_ROOT, name), 'utf8'));
+import { moduleOf } from './config.mjs';
 
 export function globToRegExp(glob) {
   let source = '';
   for (let i = 0; i < glob.length; i += 1) {
     const char = glob[i];
-    if (char === '*' && glob[i + 1] === '*') {
+    if (char === '*' && glob[i + 1] === '*' && glob[i + 2] === '/') {
+      source += '(?:.*/)?';
+      i += 2;
+    } else if (char === '*' && glob[i + 1] === '*') {
       source += '.*';
       i += 1;
     } else if (char === '*') {
@@ -71,7 +47,8 @@ export function undeclaredCorePaths(files, corePaths, declared) {
 const LEVELS = ['low', 'medium', 'high'];
 export const maxRisk = (a, b) => (LEVELS.indexOf(a) >= LEVELS.indexOf(b) ? a : b);
 
-export function classifyRisk(allFiles, { corePaths, rules }) {
+/** rules: { medium_paths, high_paths }. modules: the config's modules, to count how many a change touches. */
+export function classifyRisk(allFiles, { corePaths, rules, modules: moduleList = [] }) {
   const files = allFiles.filter((file) => !file.startsWith('.agent/plans/'));
   const reasons = [];
   let level = 'low';
@@ -88,3 +65,10 @@ export function classifyRisk(allFiles, { corePaths, rules }) {
   if (modules.size > 1) raise('medium', 'more than one module changed');
   return { level, reasons };
 }
+
+/** The classifyRisk options for a config. */
+export const riskOptions = (config) => ({
+  corePaths: config.core_paths,
+  rules: { medium_paths: config.medium_paths, high_paths: config.high_paths },
+  modules: config.modules,
+});

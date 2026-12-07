@@ -48,7 +48,7 @@ When the audit rejects a plan, the planner automatically gets one retry with the
 Add GitHub's "blocked by" link. An issue starts only when all its blockers are closed as completed. A blocker closed as not planned or duplicate keeps it waiting until you remove the link.
 
 ## Screenshots
-When an agent PR changes `packages/web` or `packages/content`, agent review photographs every screen listed in `packages/web/screenshots.json`, on the PR and on `main`, and compares them pixel by pixel. One PR comment shows only what you need to see: changed screens before and after, new screens, and failed captures. Unchanged screens are listed by name. The comment is updated each round, and the agent reviewer checks the same screens.
+Screenshots are optional: turn them on under `features.screenshots` in `.agent/config.yml`. When they are on and an agent PR changes a path in `ui_paths`, agent review builds the app with `commands.build`, serves the `dist` folder, and photographs every screen listed in the `scenarios` file, on the PR and on `main`, and compares them pixel by pixel. One PR comment shows only what you need to see: changed screens before and after, new screens, and failed captures. Unchanged screens are listed by name. The comment is updated each round, and the agent reviewer checks the same screens.
 
 Randomness and time are fixed while photographing, so an unchanged screen looks identical on both sides. The images are stored on the public `agent-screenshots` branch.
 
