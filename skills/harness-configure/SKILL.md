@@ -1,0 +1,55 @@
+---
+name: harness-configure
+description: Write or update the specwright pipeline's .agent/config.yml, with the spec docs, rule files and CODEOWNERS it needs. Use during install, or when the repo's modules, owners, core paths or commands change.
+---
+
+# Configure the pipeline
+
+You work with the repo owner on their machine. The plugin root is two folders above this skill's base directory; below, `<plugin>` means that path. The harness files are already in the repo, with `npm ci --prefix .agent` run.
+
+Read `.agent/config.example.yml` (every setting, with comments) and `docs/harness/spec.md` (the spec format) first. The config is the single source of truth for the repo's layout: whatever you learn goes there, not into other docs.
+
+**Draft, then confirm.** You draft from what the repo shows; the owner decides. Ask in short rounds, a few related questions at a time, each with your recommended answer, and ask only what the repo cannot tell you.
+
+## 1. Draft
+If `.agent/config.yml` exists, it is the draft: this is a re-run, so ask only about what the owner wants to change. Otherwise run `node <plugin>/scripts/detect.mjs --repo .`. It prints a draft config as JSON and `notes`: the guesses to confirm and the gaps to fill.
+
+Done when you have a draft and a list of open points from the notes.
+
+## 2. Settle the open points
+Work through every note, plus these, which only the owner can decide:
+- **Commands.** Run the setup and verify commands once to show they work here.
+- **Modules.** Names, paths, and each module's `depends_on`. Check the dependencies against the imports in the code and point out any import that breaks them.
+- **Core paths.** Walk through the guesses one by one: a core path is one where a change needs the plan to say so and an owner to approve it. Most repos keep architecture docs, public entry points, and schemas or data models.
+- **Owners and reviewers.** The default owners, and owners per module where different people own different modules. Individual GitHub logins only.
+- **Branches and merging.** `target_branch` (another branch than the default means the harness must be kept on both; see `docs/harness/architecture.md`), `merge.mode` and `merge.method`.
+- **Agent login.** `agent.login` and its settings, from `docs/harness/auth.md`. Recommend `api` unless the owner runs it on their own subscription for their own repo.
+- **Rules.** Rules reviewers should enforce that no linter can, such as the language of user-facing text or a domain rule. Write them as short sentences in `.agent/project-rules.md`. Planning rules, such as "any change to stored data needs a migration", go in `.agent/plan-rules.md`. Leave a rules file out if there are none.
+- **Screenshots.** Only for a web app with a static build: the build output folder, the scenario file and the UI paths.
+
+Write `.agent/config.yml` from the example's layout and comments, filled with the agreed values. Done when `node .agent/scripts/check-config.mjs` reports only missing spec files, which step 3 creates.
+
+## 3. Spec docs
+- **Missing architecture docs.** Draft them from the code: the root doc gets the module diagram from `depends_on`, a data flow diagram, and the "What goes where" table from `docs/harness/spec.md`. A module's doc gets its main parts and how they connect. Structure only, in plain words. Show each draft to the owner.
+- **Missing use case files.** Create each with a heading and an empty table, in the format from `docs/harness/spec.md`.
+- **Backfill.** Ask: "Write use cases for existing behaviour now? None, one module, or all modules." With none, the files start empty and grow with each issue. Otherwise, for each chosen module: write one use case per behaviour a user or caller can see, split into one-rule sub-cases. Where an existing test covers one, add the ID to that test's name or a comment and mark it `implemented`; mark the rest `untested`. Show the owner each module's list before moving on.
+
+Done when `check-config.mjs` passes and `node .agent/scripts/check-ids.mjs` passes.
+
+## 4. CODEOWNERS
+Run `node .agent/scripts/codeowners.mjs print`. Show the owner the generated block, and every "Replaces owners" line: each one is a path where the repo's own CODEOWNERS lines named someone else, and the block now wins. For each, ask whether to keep the block's owners or add the earlier owner to the module's or the default `owners`. Then run `codeowners.mjs write`.
+
+Done when `codeowners.mjs check` passes.
+
+## 5. Point agents at the config
+In `AGENTS.md`, or `CLAUDE.md` if that is what the repo uses, add this block once (replace it on a re-run):
+
+```markdown
+<!-- specwright -->
+## Agent pipeline
+Issues labelled `ready-for-agent` are planned, built and reviewed by the pipeline. `.agent/config.yml` describes this repo's modules, spec docs, core paths and commands; `docs/harness/spec.md` the spec format; `docs/harness/operations.md` how to work with it.
+<!-- /specwright -->
+```
+
+## 6. Check
+Run `check-config.mjs`, `check-ids.mjs`, `codeowners.mjs check` and the verify command. Done when all four pass. Summarize the config choices for the owner in a few lines.

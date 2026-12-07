@@ -2,7 +2,7 @@
 
 A spec-driven agent pipeline for GitHub. You write an issue; agents plan it, update the spec, write the code and review it, and you approve at two gates: the plan and the final code.
 
-> **Status: early.** The pipeline is being made portable. Until `v0.1.0`, the files in `payload/` are still set up for the repo they came from, and the install, configure and upgrade skills don't exist yet.
+> **Status: pre-release.** Everything below works in tests; the first real install is in progress. Expect breaking changes before `v0.1.0`.
 
 ## How it works
 - **Spec:** architecture docs describe structure; each module's use case file describes behaviour, with IDs that tests reference.
@@ -17,12 +17,23 @@ A spec-driven agent pipeline for GitHub. You write an issue; agents plan it, upd
 | `test/` | Tests for the pipeline scripts |
 | `.claude-plugin/` | Plugin and marketplace manifests |
 
-## Install (planned)
+## Install
+In Claude Code, in your repo:
 ```
 /plugin marketplace add dcheng1248/specwright
 /plugin install specwright@specwright
+/specwright:harness-install
 ```
-Then run `/specwright:harness-install` in your repo.
+The install copies the pipeline into your repo, writes `.agent/config.yml` with you (where your spec docs are, your modules, owners, core paths and commands), and walks you through creating the GitHub App and secrets. Everything it adds is yours to read and change; nothing calls back to this repo at run time.
+
+| Skill | When |
+|---|---|
+| `/specwright:harness-install` | Once per repo |
+| `/specwright:harness-configure` | When your modules, owners, core paths or commands change |
+| `/specwright:harness-upgrade` | To move to a newer version, keeping your own edits |
+| `/specwright:pipeline-doctor` | When an issue or PR is stuck |
+
+Requirements: a GitHub repo, the `gh` CLI, Node 20 or later, and an Anthropic API key or another Claude Code login (see `payload/docs/harness/auth.md`). Your project can be in any language.
 
 ## License
 MIT. Some skills are adapted from MIT-licensed projects; see `payload/.agent/licenses/THIRD_PARTY.md`.

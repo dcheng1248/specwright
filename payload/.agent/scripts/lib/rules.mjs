@@ -1,25 +1,8 @@
 import { moduleOf } from './config.mjs';
+import { globToRegExp, matchesAny } from './glob.mjs';
 
-export function globToRegExp(glob) {
-  let source = '';
-  for (let i = 0; i < glob.length; i += 1) {
-    const char = glob[i];
-    if (char === '*' && glob[i + 1] === '*' && glob[i + 2] === '/') {
-      source += '(?:.*/)?';
-      i += 2;
-    } else if (char === '*' && glob[i + 1] === '*') {
-      source += '.*';
-      i += 1;
-    } else if (char === '*') {
-      source += '[^/]*';
-    } else {
-      source += char.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
-    }
-  }
-  return new RegExp(`^${source}$`);
-}
+export { globToRegExp, matchesAny };
 
-export const matchesAny = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 
 export const isProtectedHarnessPath = (file) =>
   file === 'CLAUDE.md' || file === 'AGENTS.md' || (!file.startsWith('.agent/plans/') && /^(\.github|\.claude|\.agent)\//.test(file));
