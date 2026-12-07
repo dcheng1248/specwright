@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyRisk,
   declaredCorePaths,
+  harnessGuardMessage,
   matchesAny,
   maxRisk,
   protectedChanges,
@@ -27,6 +28,15 @@ describe('path rules', () => {
   it('protects the harness but allows plans', () => {
     const files = ['.github/workflows/agent-ci.yml', '.claude/skills/a.md', '.agent/scripts/a.mjs', 'CLAUDE.md', '.agent/plans/issue-1/brief.md', 'docs/a.md'];
     expect(protectedChanges(files)).toEqual(files.slice(0, 4));
+  });
+
+  it('catches a committed .agent/node_modules link and says how to remove it', () => {
+    const changed = protectedChanges(['.agent/node_modules', 'src/a.ts']);
+    expect(changed).toEqual(['.agent/node_modules']);
+    const message = harnessGuardMessage(changed);
+    expect(message).toContain('  .agent/node_modules');
+    expect(message).toContain('git rm --cached .agent/node_modules');
+    expect(harnessGuardMessage(['CLAUDE.md'])).not.toContain('git rm');
   });
 
   it('finds undeclared core paths', () => {

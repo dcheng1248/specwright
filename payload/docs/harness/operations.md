@@ -39,6 +39,8 @@ Plan approval never merges. Coding commits dismiss it, so the merge always needs
 ## Failed plan audits
 When the audit rejects a plan, the planner automatically gets one retry with the audit's problems, and a fresh audit checks the result. If that also fails, nothing is published and the issue gets `needs-human` with the last problems. To retry, edit the issue text to clear up the problem (plain comments don't reach the planner), remove `needs-human` and `agent:in-progress`, then add `ready-for-agent`.
 
+A failed revision of a plan you reviewed is different: the PR goes back to `stage:plan-review` with `needs-human`, and you retry by requesting changes again. The revision reads every change request on the plan's latest commit, so your earlier review is kept.
+
 ## Settings
 - `MAX_ACTIVE_ISSUES`: how many issues run at once. Keep it at 1; the rest of the pipeline is designed for one at a time.
 - How agents sign in: `agent.login` in the config. See `auth.md`.

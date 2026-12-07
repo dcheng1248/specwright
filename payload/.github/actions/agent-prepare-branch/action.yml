@@ -45,25 +45,8 @@ runs:
         bot_id=$(gh api "users/$bot" --jq .id)
         git config user.name "$bot"
         git config user.email "${bot_id}+${bot}@users.noreply.github.com"
-        target="origin/$CONFIG_TARGET_BRANCH"
-        if ! git rev-parse --verify --quiet "$target" >/dev/null; then
-          echo "::error::The target branch $CONFIG_TARGET_BRANCH in .agent/config.yml does not exist."
-          exit 1
-        fi
-        branch="agent/issue-$ISSUE"
-        if git rev-parse --verify --quiet "origin/$branch" >/dev/null; then
-          git switch -c "$branch" "origin/$branch"
-        else
-          git switch -c "$branch" "$target"
-        fi
-        echo "head-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-        git merge --no-edit "$target"
-        if ! git diff --quiet "origin/$DEFAULT_BRANCH" -- .github .claude CLAUDE.md AGENTS.md .agent ':(exclude).agent/plans'; then
-          echo "::error::The harness on $CONFIG_TARGET_BRANCH differs from $DEFAULT_BRANCH. Merge $DEFAULT_BRANCH into $CONFIG_TARGET_BRANCH to sync it, then retry."
-          exit 1
-        fi
-        # Lets agents run the harness checks, such as check-ids, in the working tree. Ignored by git.
-        ln -sfn "$HARNESS/node_modules" .agent/node_modules
+        # Switches to the issue branch, merges the target branch, checks the harness, and links .agent/node_modules.
+        node "$HARNESS/scripts/prepare-branch.mjs"
     - if: inputs.install == 'true' && env.CONFIG_SETUP != ''
       shell: bash
       run: bash -euo pipefail -c "$CONFIG_SETUP"

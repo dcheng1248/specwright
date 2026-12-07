@@ -1,7 +1,7 @@
 // End-to-end runs of the real scripts against small sample repos: install, detect, configure the way the
 // configure skill would, check, generate CODEOWNERS, and upgrade.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -163,5 +163,113 @@ describe('sample: repo with its own CODEOWNERS and CI', () => {
     const merged = readFileSync(join(dir, doc), 'utf8');
     expect(merged.startsWith('Our team note.')).toBe(true);
     expect(merged).toContain('A new section from upstream.');
+  });
+});
+
+describe('sample: preparing an agent branch', () => {
+  // The repo as GitHub has it, with the 0.1.2 .gitignore whose `node_modules/` does not match a link.
+  const start = makeRepo({ 'src/index.js': 'export const one = 1;\n' });
+  expect(plugin(start, 'install.mjs', ['--repo', start, '--version', '0.0.1']).code).toBe(0);
+  writeFileSync(join(start, '.agent', '.gitignore'), 'node_modules/\n');
+  execFileSync('git', ['add', '-A'], { cwd: start, stdio: 'pipe' });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'harness'], { cwd: start, stdio: 'pipe' });
+  const origin = mkdtempSync(join(tmpdir(), 'specwright-origin-'));
+  temps.push(origin);
+  execFileSync('git', ['clone', '-q', '--bare', start, origin], { stdio: 'pipe' });
+  const harnessCopy = mkdtempSync(join(tmpdir(), 'specwright-harness-'));
+  temps.push(harnessCopy);
+  mkdirSync(join(harnessCopy, 'node_modules'));
+
+  /** A fresh checkout of the default branch, as a workflow run starts with. */
+  function checkout() {
+    const dir = mkdtempSync(join(tmpdir(), 'specwright-run-'));
+    temps.push(dir);
+    execFileSync('git', ['clone', '-q', origin, dir], { stdio: 'pipe' });
+    const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: 'pipe' }).trim();
+    git('config', 'user.name', 't');
+    git('config', 'user.email', 't@t');
+    return { dir, git };
+  }
+  const prepare = (dir, issue, target = 'main') => {
+    const env = { ...process.env, ISSUE: String(issue), HARNESS: harnessCopy, CONFIG_TARGET_BRANCH: target, DEFAULT_BRANCH: 'main' };
+    delete env.GITHUB_OUTPUT;
+    try {
+      return { code: 0, out: execFileSync('node', [join(ROOT, 'payload/.agent/scripts/prepare-branch.mjs')], { cwd: dir, env, encoding: 'utf8', stdio: 'pipe' }) };
+    } catch (error) {
+      return { code: error.status, out: `${error.stdout}${error.stderr}` };
+    }
+  };
+  /** Pushes agent/issue-<N> with one commit made by `change`, which gets the checkout's git. */
+  function pushBranch(issue, change) {
+    const { dir, git } = checkout();
+    git('switch', '-q', '-c', `agent/issue-${issue}`);
+    change(git, dir);
+    git('commit', '-q', '-m', 'agent work');
+    git('push', '-q', 'origin', `agent/issue-${issue}`);
+  }
+  /** What an agent run does after prepare branch: write its files and commit everything. */
+  const agentCommits = (git, dir, issue) => {
+    mkdirSync(join(dir, `.agent/plans/issue-${issue}`), { recursive: true });
+    writeFileSync(join(dir, `.agent/plans/issue-${issue}/brief.md`), '# Brief\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'docs(plan): plan');
+  };
+
+  it('links .agent/node_modules on a new branch without ever committing it', () => {
+    const { dir, git } = checkout();
+    const result = prepare(dir, 1);
+    expect(result.code, result.out).toBe(0);
+    expect(git('branch', '--show-current')).toBe('agent/issue-1');
+    expect(lstatSync(join(dir, '.agent/node_modules')).isSymbolicLink()).toBe(true);
+    agentCommits(git, dir, 1);
+    expect(git('show', '--name-only', '--format=', 'HEAD')).toBe('.agent/plans/issue-1/brief.md');
+  });
+
+  it('removes a link an earlier run committed, then passes the harness check', () => {
+    pushBranch(2, (git, dir) => {
+      // A link is stored as a blob holding its target, with mode 120000.
+      writeFileSync(join(dir, 'link-target'), '/home/runner/work/_temp/harness/node_modules');
+      const blob = git('hash-object', '-w', 'link-target');
+      git('update-index', '--add', '--cacheinfo', `120000,${blob},.agent/node_modules`);
+    });
+    const { dir, git } = checkout();
+    const result = prepare(dir, 2);
+    expect(result.code, result.out).toBe(0);
+    expect(git('ls-files', '--', '.agent/node_modules')).toBe('');
+    expect(git('log', '-1', '--format=%s')).toContain('stop tracking the .agent/node_modules link');
+    expect(lstatSync(join(dir, '.agent/node_modules')).isSymbolicLink()).toBe(true);
+    agentCommits(git, dir, 2);
+    expect(git('ls-files', '--', '.agent/node_modules')).toBe('');
+    expect(git('diff', '--name-only', 'origin/main', 'HEAD', '--', '.agent')).toBe('.agent/plans/issue-2/brief.md');
+  });
+
+  it('names the issue branch and the files when the branch changed the harness', () => {
+    pushBranch(3, (git, dir) => {
+      writeFileSync(join(dir, 'CLAUDE.md'), 'Changed by the agent.\n');
+      git('add', 'CLAUDE.md');
+    });
+    const result = prepare(checkout().dir, 3);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('The harness on agent/issue-3 differs from main in:%0A  CLAUDE.md');
+    expect(result.out).toContain('Remove these changes from agent/issue-3');
+    expect(result.out).not.toContain('Merge main into');
+  });
+
+  it('names the target branch when it, not the issue branch, differs from the default branch', () => {
+    const { dir, git } = checkout();
+    git('switch', '-q', '-c', 'develop');
+    writeFileSync(join(dir, '.agent/config.example.yml'), 'old: true\n');
+    git('commit', '-q', '-am', 'old harness');
+    git('push', '-q', 'origin', 'develop');
+    const result = prepare(checkout().dir, 4, 'develop');
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('The harness on develop differs from main in:%0A  .agent/config.example.yml');
+    expect(result.out).toContain('Merge main into develop');
+  });
+
+  it('stops when the target branch does not exist', () => {
+    const result = prepare(checkout().dir, 5, 'missing');
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('The target branch missing in .agent/config.yml does not exist.');
   });
 });

@@ -69,26 +69,47 @@ const replan = () => [
 
 const approvePlan = () => [
   { type: 'removeLabel', label: 'plan-approved' },
+  { type: 'removeLabel', label: 'needs-human' },
   { type: 'setStage', stage: 'stage:implementing' },
   { type: 'runImplement', mode: 'plan' },
 ];
+
+/** One comment saying why an owner's review started nothing and what to do instead, so no review is ignored silently. */
+function ignoredReview(stage, needsHuman, state) {
+  const what = state === 'approved' ? 'This approval' : 'This review';
+  let why;
+  if (!stage) {
+    why = 'the PR has no `stage:*` label, so the router cannot tell what it is waiting for. Add the right stage label, then review again.';
+  } else if (!needsHuman) {
+    why = `the agent is still working on this PR (\`${stage}\`). Review again once it asks for your review.`;
+  } else if (stage === 'stage:agent-review') {
+    why = 'the PR is paused with `needs-human` at `stage:agent-review`, where approval does not merge. Fix the cause and comment `/resume`, or request changes.';
+  } else {
+    why = `the PR is paused with \`needs-human\` at \`${stage}\`, where approval does not merge. Request changes to retry.`;
+  }
+  return [{ type: 'comment', body: `${what} did not start anything: ${why} See \`docs/harness/troubleshooting.md\`.` }];
+}
 
 function routeReview({ pr, review, actor, reviewers }) {
   if (!pr.isAgent || !isReviewer(actor, reviewers)) return [];
   const stage = stageOf(pr.labels);
   const needsHuman = pr.labels.includes('needs-human');
   const { state, body, commitId } = review;
+  // A failed plan revision waits at plan review. A PR an older version left at stage:planning is treated the same.
+  const atPlanGate = stage === 'stage:plan-review' || (needsHuman && stage === 'stage:planning');
   // A stopped run also waits at the code gate, so you can send it back with Request changes.
   const atCodeGate =
     stage === 'stage:human-review' ||
     (needsHuman && (stage === 'stage:agent-review' || stage === 'stage:implementing'));
+  // A comment-only review, such as a reply in a thread, asks for nothing, so it needs no answer.
+  const isRequest = state === 'approved' || state === 'changes_requested' || hasReplan(body);
 
-  if (stage === 'stage:plan-review') {
+  if (atPlanGate) {
     if (state === 'approved') return approvePlan();
     if (state === 'changes_requested' || hasReplan(body)) return replan();
     return [];
   }
-  if (!atCodeGate) return [];
+  if (!atCodeGate) return isRequest ? ignoredReview(stage, needsHuman, state) : [];
   if (hasReplan(body) && state !== 'approved') return replan();
   if (state === 'changes_requested') {
     // A run that stopped before every task passed review continues the plan instead of revising code.
@@ -116,7 +137,18 @@ function routeReview({ pr, review, actor, reviewers }) {
     }
     return [{ type: 'enableAutoMerge', sha: pr.headSha }];
   }
-  return [];
+  return isRequest ? ignoredReview(stage, needsHuman, state) : [];
+}
+
+/**
+ * The reviews a revision acts on: every change request or `/replan` on the same commit as the latest one, oldest first.
+ * So a review given again after a failed run, which pushed nothing, keeps the earlier one.
+ * `reviews` are GitHub review objects, oldest first.
+ */
+export function reviewsToAddress(reviews) {
+  const requests = reviews.filter((item) => item.state === 'CHANGES_REQUESTED' || hasReplan(item.body ?? ''));
+  const latest = requests.at(-1);
+  return latest ? requests.filter((item) => item.commit_id === latest.commit_id) : [];
 }
 
 export function failedRound(labels, mode) {
@@ -201,11 +233,18 @@ export function routeEvent(event) {
   return [];
 }
 
-/** What to do after a failed run, by the workflow's STAGE_NAME. Matches docs/harness/troubleshooting.md. */
-export function failureHint(stage) {
+/** Where a failed plan run leaves its PR: a failed revision waits at plan review, as a stopped implementation waits at the code gate. */
+export const planFailureStage = (mode, pr) => (mode === 'revise' && pr ? 'stage:plan-review' : null);
+
+/**
+ * What to do after a failed run, by the workflow's STAGE_NAME and run mode. Matches docs/harness/troubleshooting.md.
+ * A failed plan revision is retried from the PR, which keeps the review. Only a failed first plan is requeued from the issue.
+ */
+export function failureHint(stage, mode) {
   if (stage === 'agent review' || stage === 'review') {
     return 'To rerun only the agent review, comment `/resume` on this PR. To send the code back to the implementer, request changes.';
   }
   if (stage === 'implement') return 'To retry, request changes on this PR.';
+  if (mode === 'revise') return 'To retry, request changes on this PR again; your review is kept.';
   return 'To retry, remove `needs-human` and `agent:in-progress` from the issue, then add `ready-for-agent`.';
 }
