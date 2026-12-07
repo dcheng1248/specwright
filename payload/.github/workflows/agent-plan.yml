@@ -1,4 +1,4 @@
-name: Plan
+name: Agent plan
 on:
   workflow_dispatch:
     inputs:
@@ -35,10 +35,10 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/prepare-branch
+      - uses: ./.github/actions/agent-prepare-branch
         with:
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
@@ -47,9 +47,9 @@ jobs:
       - name: Create the plan folder
         run: mkdir -p ".agent/plans/issue-$ISSUE"
       - id: plan
-        uses: ./.github/actions/run-agent
+        uses: ./.github/actions/agent-run
         with:
-          prompt: Use the plan-issue skill for issue ${{ inputs.issue }}. The run mode and all input are in .agent-run/context.md.
+          prompt: Use the harness-plan-issue skill for issue ${{ inputs.issue }}. The run mode and all input are in .agent-run/context.md.
           schema: .agent/schemas/plan.json
           tools: Read,Write,Edit,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git status:*),Bash(ls:*),Bash(mkdir:*)
           model: ${{ env.CONFIG_MODEL_PLANNER }}
@@ -77,9 +77,9 @@ jobs:
           PLAN_OUTPUT: ${{ steps.plan.outputs.structured-output }}
       - id: audit
         if: steps.status.outputs.status == 'ready'
-        uses: ./.github/actions/run-agent
+        uses: ./.github/actions/agent-run
         with:
-          prompt: Use the audit-plan skill for issue ${{ inputs.issue }}. The original input is in .agent-run/context.md.
+          prompt: Use the harness-audit-plan skill for issue ${{ inputs.issue }}. The original input is in .agent-run/context.md.
           schema: .agent/schemas/audit.json
           tools: Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git status:*),Bash(ls:*)
           model: ${{ env.CONFIG_MODEL_AUDITOR }}
@@ -102,9 +102,9 @@ jobs:
           AUDIT_OUTPUT: ${{ steps.audit.outputs.structured-output }}
       - id: replan
         if: steps.check.outputs.audit == 'retry'
-        uses: ./.github/actions/run-agent
+        uses: ./.github/actions/agent-run
         with:
-          prompt: Use the plan-issue skill for issue ${{ inputs.issue }}. Your plan failed its audit. The problems are under "Plan audit problems" in .agent-run/context.md.
+          prompt: Use the harness-plan-issue skill for issue ${{ inputs.issue }}. Your plan failed its audit. The problems are under "Plan audit problems" in .agent-run/context.md.
           schema: .agent/schemas/plan.json
           tools: Read,Write,Edit,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git status:*),Bash(ls:*),Bash(mkdir:*)
           model: ${{ env.CONFIG_MODEL_PLANNER }}
@@ -133,9 +133,9 @@ jobs:
           PLAN_OUTPUT: ${{ steps.replan.outputs.structured-output }}
       - id: reaudit
         if: steps.status2.outputs.status == 'ready'
-        uses: ./.github/actions/run-agent
+        uses: ./.github/actions/agent-run
         with:
-          prompt: Use the audit-plan skill for issue ${{ inputs.issue }}. The original input is in .agent-run/context.md.
+          prompt: Use the harness-audit-plan skill for issue ${{ inputs.issue }}. The original input is in .agent-run/context.md.
           schema: .agent/schemas/audit.json
           tools: Read,Glob,Grep,Skill,Bash(git diff:*),Bash(git log:*),Bash(git status:*),Bash(ls:*)
           model: ${{ env.CONFIG_MODEL_AUDITOR }}

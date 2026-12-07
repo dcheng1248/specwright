@@ -24,9 +24,9 @@ Branch protection is not on yet, so this is a normal merge.
 
 ## 4. Configure the repo
 ```
-GITHUB_REPOSITORY=dcheng1248/agent-harness-test node .agent/scripts/setup-repo.mjs --app-id <APP_ID> --reviewers dcheng1248
+GITHUB_REPOSITORY=dcheng1248/agent-harness-test node .agent/scripts/setup-repo.mjs --app-id <APP_ID>
 ```
-This sets labels, variables, auto-merge, the `agent-metrics` branch and branch protection. It is safe to re-run.
+This reads `.agent/config.yml` and sets labels, variables, the merge method, the `agent-metrics` branch, the target branch and its protection. Add `--protect-default` to also protect the default branch when it differs from the target branch. It is safe to re-run.
 
 ## 5. Set up issue intake (required)
 ```

@@ -27,7 +27,7 @@ export function parseScenarios(text) {
 }
 
 /**
- * Compares the PR's screens ("after") with main's ("before").
+ * Compares the PR's screens ("after") with the target branch's ("before").
  * `differs(name)` says whether two successful captures differ.
  */
 export function classifyScreens(after, before, differs) {

@@ -13,6 +13,8 @@ runs:
     - shell: bash
       env:
         DIR: ${{ inputs.dir }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
+        echo "DEFAULT_BRANCH=$DEFAULT_BRANCH" >> "$GITHUB_ENV"
         npm ci --prefix "$DIR" --no-audit --no-fund --loglevel=error
         node "$DIR/scripts/config-env.mjs"

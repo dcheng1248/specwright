@@ -172,7 +172,7 @@ describe('routeEvent: CI', () => {
   });
 
   it('escalates guard failures instead of retrying', () => {
-    const actions = ci(['stage:agent-review'], 'failure', { failedJobs: ['check-core-paths'] });
+    const actions = ci(['stage:agent-review'], 'failure', { failedJobs: ['agent-guard-core-paths'] });
     expect(actions).toContainEqual({ type: 'addLabel', label: 'needs-human' });
     expect(types(actions)).not.toContain('runImplement');
   });
@@ -195,9 +195,9 @@ describe('routeEvent: /resume', () => {
   });
 
   it('stays paused when CI still fails, naming the failed jobs', () => {
-    const actions = resume(paused, { status: 'completed', conclusion: 'failure', failedJobs: ['check-core-paths'] });
+    const actions = resume(paused, { status: 'completed', conclusion: 'failure', failedJobs: ['agent-guard-core-paths'] });
     expect(types(actions)).toEqual(['comment']);
-    expect(actions[0].body).toContain('check-core-paths');
+    expect(actions[0].body).toContain('agent-guard-core-paths');
   });
 
   it('explains instead of acting outside a paused agent review', () => {

@@ -1,4 +1,4 @@
-name: Implement
+name: Agent implement
 on:
   workflow_dispatch:
     inputs:
@@ -35,10 +35,10 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/prepare-branch
+      - uses: ./.github/actions/agent-prepare-branch
         with:
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
@@ -48,9 +48,9 @@ jobs:
       - id: base
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: agent
-        uses: ./.github/actions/run-agent
+        uses: ./.github/actions/agent-run
         with:
-          prompt: Use the implement-plan skill for issue ${{ inputs.issue }}. The run mode and all input are in .agent-run/context.md.
+          prompt: Use the harness-implement-plan skill for issue ${{ inputs.issue }}. The run mode and all input are in .agent-run/context.md.
           schema: .agent/schemas/implement.json
           tools: Read,Write,Edit,Glob,Grep,Skill,Task,Agent,TodoWrite,Bash
           model: ${{ env.CONFIG_MODEL_IMPLEMENTER }}

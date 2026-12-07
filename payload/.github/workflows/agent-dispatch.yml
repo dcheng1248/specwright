@@ -1,4 +1,4 @@
-name: Dispatch
+name: Agent dispatch
 on:
   issues:
     types: [labeled, closed, reopened]
@@ -29,9 +29,9 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-harness
+      - uses: ./.github/actions/agent-setup
       - run: node .agent/scripts/dispatch.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

@@ -1,4 +1,4 @@
-name: Metrics
+name: Agent metrics
 on:
   pull_request:
     types: [closed, labeled]
@@ -17,9 +17,9 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-harness
+      - uses: ./.github/actions/agent-setup
       - run: node .agent/scripts/record-pr.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

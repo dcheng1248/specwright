@@ -1,20 +1,18 @@
-name: CI
+name: Agent CI
 on:
   pull_request:
-  push:
-    branches: [main]
 permissions:
   contents: read
   pull-requests: read
 jobs:
-  ci:
+  agent-verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-harness
+      - uses: ./.github/actions/agent-setup
       - if: env.CONFIG_SETUP != ''
         run: bash -euo pipefail -c "$CONFIG_SETUP"
       - run: bash -euo pipefail -c "$CONFIG_VERIFY"
@@ -23,7 +21,7 @@ jobs:
       - run: node .agent/scripts/codeowners.mjs check
 
   # The guards run the scripts from the base branch, so a PR cannot change its own checks.
-  harness-guard:
+  agent-guard-harness:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -32,14 +30,14 @@ jobs:
         with:
           ref: ${{ github.base_ref }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-harness
+      - uses: ./.github/actions/agent-setup
       - run: node .agent/scripts/harness-guard.mjs
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.head_ref }}
 
-  check-core-paths:
+  agent-guard-core-paths:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -48,7 +46,7 @@ jobs:
         with:
           ref: ${{ github.base_ref }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-harness
+      - uses: ./.github/actions/agent-setup
       - run: node .agent/scripts/check-core-paths.mjs
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,5 +1,5 @@
 ---
-name: implement-plan
+name: harness-implement-plan
 description: Implement an approved plan or requested fixes in the unattended pipeline. You coordinate; helper agents write and review the code, one task at a time.
 ---
 
@@ -20,14 +20,14 @@ Detailed guidance is in `upstream/UPSTREAM-SKILL.md`, with templates and scripts
 
 ## Setup
 1. Read `.agent/plans/issue-<N>/tasks.md` once, and its `brief.md`. Do not read the architecture docs in full yourself; each task names the ones its implementer reads.
-2. Run `bash .claude/skills/implement-plan/upstream/scripts/sdd-workspace .agent/plans/issue-<N>/tasks.md` and note the workspace path it prints. Keep your ledger there.
-3. Skip worktree setup. This checkout is already isolated and is not on `main`.
+2. Run `bash .claude/skills/harness-implement-plan/upstream/scripts/sdd-workspace .agent/plans/issue-<N>/tasks.md` and note the workspace path it prints. Keep your ledger there.
+3. Skip worktree setup. This checkout is already isolated and is not on the target branch.
 
 ## Plan mode: for each task, in order
 1. Record `BASE=$(git rev-parse HEAD)`.
-2. Run `bash .claude/skills/implement-plan/upstream/scripts/task-brief .agent/plans/issue-<N>/tasks.md <task number>`. It prints a brief file path.
-3. **Start an implementer helper** with the Agent tool, filled in from `upstream/implementer-prompt.md`. Give it the brief path and a report file path. Tell it to use the `test-driven-development` skill, to commit its own work, and that it must not start helpers itself. Choose its model as described in the upstream "Model Selection" section.
-4. When it reports done, run `bash .claude/skills/implement-plan/upstream/scripts/review-package .agent/plans/issue-<N>/tasks.md $BASE HEAD`.
+2. Run `bash .claude/skills/harness-implement-plan/upstream/scripts/task-brief .agent/plans/issue-<N>/tasks.md <task number>`. It prints a brief file path.
+3. **Start an implementer helper** with the Agent tool, filled in from `upstream/implementer-prompt.md`. Give it the brief path and a report file path. Tell it to use the `harness-test-driven-development` skill, to commit its own work, and that it must not start helpers itself. Choose its model as described in the upstream "Model Selection" section.
+4. When it reports done, run `bash .claude/skills/harness-implement-plan/upstream/scripts/review-package .agent/plans/issue-<N>/tasks.md $BASE HEAD`.
 5. **Start a reviewer helper** with the Agent tool, filled in from `upstream/task-reviewer-prompt.md`. Give it the brief, the report and the review package.
    Use the template's description `Review Task <N> (spec + quality)` and fill `[HEAD_SHA]` with the full output of `git rev-parse HEAD`.
 6. If the review finds spec gaps or Critical or Important issues, follow `upstream/references/fix-loop.md`. Each fix is made by an implementer helper and checked by a reviewer helper. Re-reviews use the description `Re-review Task <N> fix round <R>` and the full SHA for `[HEAD_SHA]`.
@@ -39,12 +39,12 @@ If the run stops early, the workflow still pushes every task up to the first one
 After the last task, follow `upstream/references/final-review.md`: **start one whole-branch reviewer helper**, and have any fixes it finds made by an implementer helper.
 
 ## Resume mode
-An earlier run stopped part way. "Progress" in the context says which tasks are already on the branch and passed review. Do not redo or re-review them. Start at the task it names and follow plan mode from there. The whole-branch review still covers the whole branch, from `git merge-base origin/main HEAD`.
+An earlier run stopped part way. "Progress" in the context says which tasks are already on the branch and passed review. Do not redo or re-review them. Start at the task it names and follow plan mode from there. The whole-branch review still covers the whole branch, from `git merge-base origin/<target> HEAD`, where `<target>` is `target_branch` in `.agent/config.yml`.
 
 ## Fix modes
 - `review`: fix the "Agent review findings". Verify each one first.
 - `ci`: fix the cause in "Failed CI log".
-- `human`: follow the `receiving-code-review` skill for "Human review". Put one reply per comment in `thread_replies`, using the comment ID.
+- `human`: follow the `harness-receiving-code-review` skill for "Human review". Put one reply per comment in `thread_replies`, using the comment ID.
 
 In each fix mode, record `BASE`, **start an implementer helper** with the feedback and the files it concerns, then **start a reviewer helper** on the resulting diff. Keep to what the feedback covers.
 

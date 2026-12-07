@@ -25,4 +25,4 @@ A spec-driven agent pipeline for GitHub. You write an issue; agents plan it, upd
 Then run `/specwright:harness-install` in your repo.
 
 ## License
-MIT. Some skills are adapted from MIT-licensed projects; see `payload/.claude/skills/THIRD_PARTY.md`.
+MIT. Some skills are adapted from MIT-licensed projects; see `payload/.agent/licenses/THIRD_PARTY.md`.

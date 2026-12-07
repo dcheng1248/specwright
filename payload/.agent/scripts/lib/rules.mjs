@@ -22,7 +22,7 @@ export function globToRegExp(glob) {
 export const matchesAny = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 
 export const isProtectedHarnessPath = (file) =>
-  file === 'CLAUDE.md' || (!file.startsWith('.agent/plans/') && /^(\.github|\.claude|\.agent)\//.test(file));
+  file === 'CLAUDE.md' || file === 'AGENTS.md' || (!file.startsWith('.agent/plans/') && /^(\.github|\.claude|\.agent)\//.test(file));
 
 export const protectedChanges = (files) => files.filter(isProtectedHarnessPath);
 

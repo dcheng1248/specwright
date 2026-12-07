@@ -60,7 +60,7 @@ const decision = decideDispatch({
 for (const number of decision.start) {
   addLabels(number, ['agent:in-progress']);
   removeLabel(number, 'ready-for-agent');
-  runWorkflow('plan.yml', { issue: String(number), mode: 'new', pr: '' });
+  runWorkflow('agent-plan.yml', { issue: String(number), mode: 'new', pr: '' });
 }
 
 const summary = [
