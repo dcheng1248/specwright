@@ -23,7 +23,7 @@ Answers already given under "Questions and your answers" are binding. Ask again 
 - `core_paths`, `commands.verify`, `features.screenshots`, and the rule files under `rules`.
 
 ## When the issue is clear
-1. Read `CLAUDE.md` or `AGENTS.md` if present, the root architecture doc, the architecture and use case files of each affected module, and the plan rules file (`rules.plan`) if the config names one.
+1. Read `docs/harness/spec.md` (the spec format), `CLAUDE.md` or `AGENTS.md` if present, the root architecture doc, the architecture and use case files of each affected module, and the plan rules file (`rules.plan`) if the config names one.
 2. Update the spec, following the root architecture doc's own guidance on what goes where, if it has any:
    - **Use cases** go in the module's use case file, as table rows `| ID | title | status |` with status `planned`, `implemented` or `untested`. Add IDs in the configured pattern for new ones and change existing ones where behaviour changes. Describe behaviour as a user or caller sees it. If a use case has more than one rule, split it into sub-cases: the ID plus a letter (`a`, `b`, ...), one bullet each, `- **<ID>a Title:** rule`, one rule in one or two short sentences. When you change a long existing use case, split the part you change. When an issue touches an `untested` use case, add a test for it and mark it `implemented`.
    - **Architecture files** (the root doc and module `architecture` files) change only when the structure changes: module boundaries, dependencies, data flow, the shape of shared state or schemas, a public interface, or a shared pattern. Most issues leave them untouched.
