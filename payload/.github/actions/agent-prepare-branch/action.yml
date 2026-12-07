@@ -62,6 +62,8 @@ runs:
           echo "::error::The harness on $CONFIG_TARGET_BRANCH differs from $DEFAULT_BRANCH. Merge $DEFAULT_BRANCH into $CONFIG_TARGET_BRANCH to sync it, then retry."
           exit 1
         fi
+        # Lets agents run the harness checks, such as check-ids, in the working tree. Ignored by git.
+        ln -sfn "$HARNESS/node_modules" .agent/node_modules
     - if: inputs.install == 'true' && env.CONFIG_SETUP != ''
       shell: bash
       run: bash -euo pipefail -c "$CONFIG_SETUP"
