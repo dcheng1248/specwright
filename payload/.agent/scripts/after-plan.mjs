@@ -2,11 +2,12 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { askForReview, runUrl } from './lib/actions.mjs';
 import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, ownersFromEnv, setStage, updateState } from './lib/github.mjs';
 import { auditFeedback } from './lib/audit.mjs';
+import { failureHint, planFailureStage } from './lib/decide.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { classifyRisk, maxRisk, riskOptions } from './lib/rules.mjs';
 
-const { ISSUE: issue, PR: existingPr, PLAN_OUTPUT: planJson, AUDIT_OUTPUT: auditJson, EXECUTION_FILE } = process.env;
+const { ISSUE: issue, PR: existingPr, MODE: mode, PLAN_OUTPUT: planJson, AUDIT_OUTPUT: auditJson, EXECUTION_FILE } = process.env;
 const parse = (text) => {
   try {
     return JSON.parse(text);
@@ -22,7 +23,9 @@ const planDir = `.agent/plans/issue-${issue}`;
 function needsHuman(message) {
   const target = existingPr || issue;
   addLabels(target, ['needs-human']);
-  comment(target, `${message}\n\nRun: ${runUrl()}`);
+  comment(target, `${message}\n\n${failureHint('plan', mode)}\n\nRun: ${runUrl()}`);
+  const back = planFailureStage(mode, existingPr);
+  if (back) setStage(existingPr, back, labelNames(api(`issues/${existingPr}`)));
 }
 
 function askQuestions() {
@@ -70,8 +73,7 @@ switch (process.argv[2]) {
       const denied = summarizeExecution(messages).denied_tools;
       needsHuman(
         `The planner reported a finished plan but did not write ${missing.join(' or ')}, so nothing was audited or published.` +
-          (denied ? ` These tools were denied to it: ${denied}.` : '') +
-          '\n\nTo retry, remove `needs-human` and `agent:in-progress` from the issue, then add `ready-for-agent`.',
+          (denied ? ` These tools were denied to it: ${denied}.` : ''),
       );
       output('status', 'failed-reported');
       break;

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { decideDispatch, failedRound, failureHint, issueFromBranch, parseReviewers, routeEvent } from '../payload/.agent/scripts/lib/decide.mjs';
+import {
+  decideDispatch,
+  failedRound,
+  failureHint,
+  issueFromBranch,
+  parseReviewers,
+  planFailureStage,
+  reviewsToAddress,
+  routeEvent,
+} from '../payload/.agent/scripts/lib/decide.mjs';
 
 const reviewers = ['owner'];
 const issue = (number, extra = {}) => ({
@@ -89,6 +98,29 @@ describe('routeEvent: plan gate', () => {
     expect(review(['stage:plan-review'], 'changes_requested')).toContainEqual({ type: 'runPlan', mode: 'revise' });
   });
 
+  it('retries a failed revision when you request changes again', () => {
+    for (const stage of ['stage:plan-review', 'stage:planning']) {
+      const actions = review([stage, 'needs-human'], 'changes_requested');
+      expect(actions).toContainEqual({ type: 'runPlan', mode: 'revise' });
+      expect(actions).toContainEqual({ type: 'removeLabel', label: 'needs-human' });
+      expect(actions).toContainEqual({ type: 'setStage', stage: 'stage:planning' });
+    }
+    expect(review(['stage:planning', 'needs-human'], 'commented', { body: '/replan' })).toContainEqual({ type: 'runPlan', mode: 'revise' });
+  });
+
+  it('lets you approve the plan as it is after a failed revision', () => {
+    const actions = review(['stage:plan-review', 'needs-human'], 'approved');
+    expect(actions).toContainEqual({ type: 'removeLabel', label: 'needs-human' });
+    expect(actions).toContainEqual({ type: 'runImplement', mode: 'plan' });
+  });
+
+  it('explains a review sent while the plan is still being revised', () => {
+    const actions = review(['stage:planning'], 'changes_requested');
+    expect(types(actions)).toEqual(['comment']);
+    expect(actions[0].body).toContain('still working');
+    expect(actions[0].body).toContain('stage:planning');
+  });
+
   it('ignores reviews from other accounts', () => {
     const event = { kind: 'review', actor: 'stranger', reviewers, pr: pr(['stage:plan-review']), review: { state: 'approved', body: '', commitId: 'head' } };
     expect(routeEvent(event)).toEqual([]);
@@ -127,7 +159,7 @@ describe('routeEvent: final gate', () => {
 
   it('lets you restart an implementation that was stopped, but not one still running', () => {
     expect(review(['stage:implementing', 'needs-human'], 'changes_requested')).toContainEqual({ type: 'runImplement', mode: 'human' });
-    expect(review(['stage:implementing'], 'changes_requested')).toEqual([]);
+    expect(types(review(['stage:implementing'], 'changes_requested'))).toEqual(['comment']);
     expect(types(review(['stage:implementing', 'needs-human'], 'approved'))).not.toContain('enableAutoMerge');
   });
 
@@ -154,6 +186,37 @@ describe('routeEvent: final gate', () => {
 
   it('revises code once every task is on the branch', () => {
     expect(retry({ tasksDone: 6, tasksTotal: 6 })).toContainEqual({ type: 'runImplement', mode: 'human' });
+  });
+});
+
+describe('routeEvent: ignored reviews', () => {
+  it('comments once when an owner review starts nothing', () => {
+    for (const [labels, state] of [
+      [['stage:implementing'], 'changes_requested'],
+      [['stage:agent-review'], 'approved'],
+      [['stage:agent-review', 'needs-human'], 'approved'],
+      [['stage:implementing', 'needs-human'], 'approved'],
+      [[], 'changes_requested'],
+    ]) {
+      const actions = review(labels, state);
+      expect(types(actions), labels.join()).toEqual(['comment']);
+      expect(actions[0].body).toContain('did not start anything');
+    }
+  });
+
+  it('says how to continue a paused PR', () => {
+    expect(review(['stage:agent-review', 'needs-human'], 'approved')[0].body).toContain('/resume');
+    expect(review(['stage:implementing', 'needs-human'], 'approved')[0].body).toContain('Request changes');
+    expect(review([], 'approved')[0].body).toContain('stage:*');
+  });
+
+  it('stays quiet for comment-only reviews, strangers and non-agent PRs', () => {
+    expect(review(['stage:implementing'], 'commented')).toEqual([]);
+    expect(review(['stage:human-review'], 'commented')).toEqual([]);
+    expect(review(['stage:plan-review'], 'commented')).toEqual([]);
+    const event = { kind: 'review', reviewers, review: { state: 'changes_requested', body: '', commitId: 'head' } };
+    expect(routeEvent({ ...event, actor: 'stranger', pr: pr(['stage:implementing']) })).toEqual([]);
+    expect(routeEvent({ ...event, actor: 'owner', pr: pr(['stage:implementing'], { isAgent: false }) })).toEqual([]);
   });
 });
 
@@ -237,5 +300,33 @@ describe('failureHint', () => {
     expect(failureHint('implement')).toContain('request changes');
     expect(failureHint('plan')).toContain('ready-for-agent');
     expect(failureHint('audit-retry')).toContain('ready-for-agent');
+    expect(failureHint('plan', 'new')).toContain('ready-for-agent');
+  });
+
+  it('retries a failed plan revision from the PR, keeping the review', () => {
+    const hint = failureHint('plan', 'revise');
+    expect(hint).toBe('To retry, request changes on this PR again; your review is kept.');
+    expect(hint).not.toContain('ready-for-agent');
+    expect(failureHint('implement', 'human')).toBe('To retry, request changes on this PR.');
+  });
+
+  it('returns only a failed revision to plan review', () => {
+    expect(planFailureStage('revise', '12')).toBe('stage:plan-review');
+    expect(planFailureStage('new', '')).toBeNull();
+    expect(planFailureStage('answer', '')).toBeNull();
+  });
+});
+
+describe('reviewsToAddress', () => {
+  const r = (id, state, commit, body = '') => ({ id, state, commit_id: commit, body });
+
+  it('keeps every change request on the latest reviewed commit', () => {
+    const reviews = [r(1, 'CHANGES_REQUESTED', 'a'), r(2, 'CHANGES_REQUESTED', 'b'), r(3, 'COMMENTED', 'b'), r(4, 'CHANGES_REQUESTED', 'b', 'again')];
+    expect(reviewsToAddress(reviews).map((item) => item.id)).toEqual([2, 4]);
+  });
+
+  it('counts /replan and ignores approvals', () => {
+    expect(reviewsToAddress([r(1, 'COMMENTED', 'a', '/replan'), r(2, 'APPROVED', 'a')]).map((item) => item.id)).toEqual([1]);
+    expect(reviewsToAddress([r(1, 'APPROVED', 'a')])).toEqual([]);
   });
 });

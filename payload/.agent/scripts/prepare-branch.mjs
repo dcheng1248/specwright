@@ -1,0 +1,84 @@
+// Switches to agent/issue-<N> based on the config's target branch, merges the target branch in, checks that the
+// branch's harness matches the default branch's, and links the harness's dependencies into .agent/node_modules.
+// Runs from the copy in $HARNESS, so a branch cannot change it. Needs ISSUE, HARNESS, CONFIG_TARGET_BRANCH and DEFAULT_BRANCH.
+import { appendFileSync, lstatSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { git } from './lib/github.mjs';
+import { DEPENDENCY_LINK as LINK } from './lib/rules.mjs';
+
+const { ISSUE: issue, HARNESS: harness, CONFIG_TARGET_BRANCH: targetBranch, DEFAULT_BRANCH: defaultBranch } = process.env;
+// The harness paths an agent branch may not change. Plans are the agent's own output, and the link is made by this script.
+const HARNESS_PATHS = ['.github', '.claude', 'CLAUDE.md', 'AGENTS.md', '.agent', ':(exclude).agent/plans', `:(exclude)${LINK}`];
+
+const fail = (message) => {
+  // An annotation keeps its line breaks only when they are encoded.
+  console.log(`::error::${message.trim().replaceAll('%', '%25').replaceAll('\n', '%0A')}`);
+  process.exit(1);
+};
+const exists = (ref) => {
+  try {
+    git(['rev-parse', '--verify', '--quiet', ref]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const harnessDiff = (from, to) => git(['diff', '--name-only', from, to, '--', ...HARNESS_PATHS]).split('\n').filter(Boolean);
+const list = (files) => files.map((file) => `  ${file}`).join('\n');
+
+const target = `origin/${targetBranch}`;
+const base = `origin/${defaultBranch}`;
+const branch = `agent/issue-${issue}`;
+if (!exists(target)) fail(`The target branch ${targetBranch} in .agent/config.yml does not exist.`);
+
+git(['switch', '-c', branch, exists(`origin/${branch}`) ? `origin/${branch}` : target]);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `head-sha=${git(['rev-parse', 'HEAD'])}\n`);
+try {
+  git(['merge', '--no-edit', target]);
+} catch (error) {
+  fail(`Merging ${targetBranch} into ${branch} failed, usually from a conflict. Merge it locally, resolve, push, then retry.\n${error.stdout ?? ''}`);
+}
+
+// Ignore the link in this checkout whatever the branch's .gitignore says, so `git add -A` never commits it.
+const exclude = resolve(git(['rev-parse', '--git-path', 'info/exclude']));
+let excluded = '';
+try {
+  excluded = readFileSync(exclude, 'utf8');
+} catch {
+  // No exclude file yet.
+}
+if (!excluded.split('\n').includes(`/${LINK}`)) appendFileSync(exclude, `${excluded && !excluded.endsWith('\n') ? '\n' : ''}/${LINK}\n`);
+
+// Versions up to 0.1.2 committed the link. Untrack it, so the branch recovers without a manual fix.
+if (git(['ls-files', '--', LINK])) {
+  git(['rm', '-r', '--cached', '--quiet', '--', LINK]);
+  git(['commit', '--quiet', '-m', `chore: stop tracking the ${LINK} link`]);
+}
+
+if (targetBranch !== defaultBranch) {
+  const drift = harnessDiff(base, target);
+  if (drift.length > 0) {
+    fail(
+      `The harness on ${targetBranch} differs from ${defaultBranch} in:\n${list(drift)}\n` +
+        `Merge ${defaultBranch} into ${targetBranch} to sync it, then retry.`,
+    );
+  }
+}
+const changed = harnessDiff(base, 'HEAD');
+if (changed.length > 0) {
+  fail(
+    `The harness on ${branch} differs from ${defaultBranch} in:\n${list(changed)}\n` +
+      `Agent branches may not change the harness. Remove these changes from ${branch} ` +
+      `(for example \`git checkout ${base} -- <path>\`, or \`git rm\` for a file ${defaultBranch} does not have), push, then retry.`,
+  );
+}
+
+// Lets agents run the harness checks, such as check-ids, in the working tree.
+const current = lstatSync(LINK, { throwIfNoEntry: false });
+if (!(current?.isDirectory() && !current.isSymbolicLink())) {
+  // Removes an old link, or the plain file a committed link becomes where links are off. Never follows a link.
+  rmSync(LINK, { recursive: true, force: true });
+  // The 'junction' type matters only on Windows, where it needs no extra rights.
+  symlinkSync(join(harness, 'node_modules'), LINK, 'junction');
+}
+console.log(`On ${branch}, with ${targetBranch} merged in and the harness matching ${defaultBranch}.`);

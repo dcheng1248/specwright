@@ -2,6 +2,15 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.3
+
+### Fixes
+- Agent runs no longer commit the `.agent/node_modules` link. `.agent/.gitignore` now says `node_modules` without the trailing slash, which matched only folders, and prepare branch also lists the link in the checkout's `.git/info/exclude`, so it stays out of commits whatever the branch's `.gitignore` says. The harness check skips the link, and a run on a branch that already has it committed removes it in its own commit, so a repo hit by this needs no manual fix: retry the stuck run once 0.1.3 is on the default branch (and the target branch). `agent-guard-harness` names the link and how to remove it if a PR still has it.
+- Prepare branch: when the harness check fails, the error lists the differing files and says where the difference is. If the target branch differs from the default branch, it says to merge the default branch into the target branch. If the issue branch changed them, it says to remove them from `agent/issue-<N>`. It no longer reads "The harness on main differs from main" when the two branches are the same. The branch logic moved from the action into `.agent/scripts/prepare-branch.mjs`.
+- A failed plan revision now returns the PR to `stage:plan-review` with `needs-human`, and its comment says to request changes on the PR again instead of requeueing the issue, which planned from scratch and dropped your review. The revision reads every change request on the plan's latest commit, so your earlier review is kept. A failed first plan keeps the issue-requeue advice.
+- Request changes or `/replan` on a PR with `needs-human` at `stage:planning` now retries the revision too, which frees PRs that 0.1.2 left stuck there. Approval at plan review also clears `needs-human`.
+- The router no longer ignores a review silently. When an owner's or reviewer's approval, change request or `/replan` starts nothing, the App comments once to say why and what to do instead. Comment-only reviews, such as thread replies, still start nothing and get no reply.
+
 ## 0.1.2
 
 ### Fixes
