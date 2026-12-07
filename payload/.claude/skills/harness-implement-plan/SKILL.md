@@ -58,4 +58,4 @@ In each fix mode, record `BASE`, **start an implementer helper** with the feedba
 - If screenshots are enabled in `.agent/config.yml` and the change affects what a user sees, make sure the `features.screenshots.scenarios` file lists every new or changed screen.
 
 ## Finish
-Have a helper run the `commands.verify` command from `.agent/config.yml` as part of the last task. A broken build mid-cascade is fine, but it must pass at the end. Return `status`, a short `summary`, and `thread_replies`.
+Have a helper run the `commands.verify` command from `.agent/config.yml` and `node .agent/scripts/check-ids.mjs` as part of the last task. A broken build mid-cascade is fine, but it must pass at the end. Return `status`, a short `summary`, and `thread_replies`.
