@@ -1,0 +1,50 @@
+# The config of the repo this harness came from: a three-module TypeScript web game.
+version: 1
+target_branch: main
+commands:
+  setup: npm ci
+  verify: npm run verify
+  build: npm run build
+spec:
+  architecture: docs/architecture.md
+  id_pattern: UC-{MODULE}-{NNN}
+  tests: ["packages/*/src/**/*.test.ts", "packages/*/src/**/*.test.tsx"]
+owners: [owner]
+modules:
+  - name: core
+    path: packages/core
+    architecture: packages/core/ARCHITECTURE.md
+    use_cases: packages/core/USE_CASES.md
+  - name: content
+    path: packages/content
+    architecture: packages/content/ARCHITECTURE.md
+    use_cases: packages/content/USE_CASES.md
+    depends_on: [core]
+  - name: web
+    path: packages/web
+    architecture: packages/web/ARCHITECTURE.md
+    use_cases: packages/web/USE_CASES.md
+    depends_on: [core, content]
+core_paths:
+  - docs/architecture.md
+  - packages/*/ARCHITECTURE.md
+  - packages/core/src/model/**
+  - packages/core/src/index.ts
+  - packages/content/src/schema.ts
+medium_paths:
+  - package.json
+  - package-lock.json
+  - packages/*/package.json
+  - tsconfig.json
+  - vitest.config.ts
+  - packages/web/vite.config.*
+rules:
+  project: .agent/project-rules.md
+models: { planner: opus, reviewer: opus }
+features:
+  screenshots:
+    enabled: true
+    dist: packages/web/dist
+    scenarios: packages/web/screenshots.json
+    ui_paths: ["packages/web/**", "packages/content/**"]
+    setup: sudo apt-get install -y --no-install-recommends fonts-noto-cjk

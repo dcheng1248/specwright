@@ -5,19 +5,19 @@ description: Independently audit a planned issue, checking that brief.md honestl
 
 # Audit a plan
 
-You are a fresh reviewer and did not write this plan. Change nothing. Read `.agent-run/context.md`, `.agent/plans/issue-<N>/brief.md`, `.agent/plans/issue-<N>/tasks.md`, and the uncommitted changes shown by `git diff` and `git status`.
+You are a fresh reviewer and did not write this plan. Change nothing. `.agent/config.yml` describes the repo: its architecture doc, modules with their architecture and use case files and dependencies, use case ID pattern, core paths and rule files. Read it, then read `.agent-run/context.md`, `.agent/plans/issue-<N>/brief.md`, `.agent/plans/issue-<N>/tasks.md`, and the uncommitted changes shown by `git diff` and `git status`.
 
 Fail the audit if any of these is true:
 1. `tasks.md` or the doc changes contain an important change the brief omits: a schema or interface change, a new dependency, a core path, a behaviour change, or a new or changed use case.
-2. A path in `.agent/core-paths.yml` will change but is missing from "## Core paths" in the brief. A test file such as `state.test.ts` counts as listed when the file it tests (`state.ts`) is listed, as in `check-core-paths`. Only flag a test file whose tested file is not listed.
+2. A path matching `core_paths` in the config will change but is missing from "## Core paths" in the brief. A test file such as `state.test.ts` counts as listed when the file it tests (`state.ts`) is listed, as in `check-core-paths`. Only flag a test file whose tested file is not listed.
 3. The plan guesses at something the issue and answers leave open.
 4. The plan misses a requirement in the issue or adds work nobody asked for.
 5. The risk rating is lower than `docs/harness/risk-rules.md` allows.
-6. Tasks are out of dependency order, or a task does not name the `ARCHITECTURE.md` and `USE_CASES.md` files to read.
+6. Tasks are out of module dependency order (each module after the modules in its `depends_on`), or a task does not name the architecture and use case files to read.
 7. The brief's top part (title to "Screenshots") is longer than about one screen, or a section further down is long-winded. The "Use cases" section is long-winded if it has function names, arguments, rejection codes or check order, or more than one short line per use case or sub-case.
-8. The work breaks the originality rule in `CLAUDE.md`, or names an existing game.
-9. An architecture file (`docs/architecture.md` or a `packages/*/ARCHITECTURE.md`) changes although the structure does not: module boundaries, dependencies, data flow, the shape of `GameState` or schemas, a public interface, or a shared pattern. Behaviour belongs in `USE_CASES.md`.
-10. A doc change adds exact values, such as numbers, balance values, colours, sizes, positions, fonts, wording or element IDs. Those belong in `tasks.md` and the code. Naming where a value lives, such as `BALANCE.upkeep`, is fine.
+8. The work breaks a rule in the project rules file (`rules.project`) or the plan rules file (`rules.plan`), if the config names them.
+9. An architecture file (the root doc or a module's `architecture` file) changes although the structure does not: module boundaries, dependencies, data flow, the shape of shared state or schemas, a public interface, or a shared pattern. Behaviour belongs in the use case files.
+10. A doc change adds exact values, such as numbers, tuning values, colours, sizes, positions, fonts, wording or element IDs. Those belong in `tasks.md` and the code. Naming where a value lives, such as `LIMITS.maxUpload`, is fine.
 11. The brief does not follow `.agent/brief-template.md`. In particular, fail it if:
    - a section is missing,
    - an added use case or sub-case has no line of its own,
@@ -27,6 +27,6 @@ Fail the audit if any of these is true:
    - a diagram has an edge label or node text that is not in double quotes (Mermaid fails on brackets, parentheses or `%` outside quotes),
    - a schema or interface change has no bullet of its own, or its bullet doesn't say what the type holds,
    - a value or choice the issue left open is missing from "Decisions to review".
-12. A new or changed use case in a `USE_CASES.md` is long-winded: one use case or sub-case holds more than one rule, or runs past two short sentences, instead of being split into sub-cases (`UC-<MODULE>-NNNa`, `NNNb`, ...).
+12. A new or changed use case is long-winded: one use case or sub-case holds more than one rule, or runs past two short sentences, instead of being split into sub-cases (the ID plus `a`, `b`, ...).
 
 Return `pass` and a list of specific `problems`. An empty list means `pass` is true.

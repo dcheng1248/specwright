@@ -55,7 +55,7 @@ In each fix mode, record `BASE`, **start an implementer helper** with the feedba
 - Keep one commit per module where the plan asks for it. Do not squash. Leave no uncommitted changes.
 - If the plan is so broken that every path is a guess, or a stop condition applies, return `status`: `blocked` with the reason. Do not invent requirements.
 - Do not change `CLAUDE.md`, `.github/`, `.claude/`, or `.agent/` outside `.agent/plans/`. Change a core path only if the brief declares it. If you need another one, return `blocked`.
-- If the change affects what a player sees, make sure `packages/web/screenshots.json` lists every new or changed screen.
+- If screenshots are enabled in `.agent/config.yml` and the change affects what a user sees, make sure the `features.screenshots.scenarios` file lists every new or changed screen.
 
 ## Finish
-Have a helper run `npm run verify` as part of the last task. A broken build mid-cascade is fine, but it must pass at the end. Return `status`, a short `summary`, and `thread_replies`.
+Have a helper run the `commands.verify` command from `.agent/config.yml` as part of the last task. A broken build mid-cascade is fine, but it must pass at the end. Return `status`, a short `summary`, and `thread_replies`.

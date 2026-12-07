@@ -4,6 +4,10 @@ import { api, labelNames } from './lib/github.mjs';
 import { RUN_FIELDS, makeRecord, summarizeExecution } from './lib/metrics.mjs';
 import { appendLines } from './lib/store.mjs';
 
+if (process.env.CONFIG_METRICS === 'false') {
+  console.log('Metrics are off in the config.');
+  process.exit(0);
+}
 const { ISSUE, PR, STAGE_NAME, STARTED_AT, RESULT, EXECUTION_FILE, CLAUDE_AUTH } = process.env;
 
 try {

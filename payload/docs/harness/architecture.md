@@ -4,7 +4,8 @@ How the pipeline is wired. For what you do day to day, see `operations.md`. When
 
 ## Parts
 - **GitHub Actions workflows** in `.github/workflows/`. Each agent run happens in one of them.
-- **Scripts** in `.agent/scripts/`. They decide the next step and change labels, comments and branches. The decision logic is pure and tested (`lib/decide.mjs`, `lib/rules.mjs`).
+- **Config** in `.agent/config.yml`: the repo's commands, spec docs, modules, owners, core and risk paths, models and optional features. Scripts read it directly; workflows get its values as `CONFIG_*` variables from `.github/actions/setup-harness`. `check-config.mjs` checks it.
+- **Scripts** in `.agent/scripts/`, with their own dependencies in `.agent/package.json`, apart from the project's. They decide the next step and change labels, comments and branches. The decision logic is pure and tested (`lib/decide.mjs`, `lib/rules.mjs`).
 - **Skills** in `.claude/skills/`. These are the instructions the agents follow: `plan-issue`, `audit-plan`, `implement-plan`, `review-code` and `review-against-docs`.
 - **A GitHub App**, which every workflow acts as. It is why the pipeline's comments and review requests reach you as notifications.
 - **State**, all kept on GitHub: labels, one bookkeeping comment per PR (`<!-- agent-state: … -->`), and the `agent-metrics` and `agent-screenshots` branches.
@@ -50,7 +51,7 @@ flowchart LR
 - **`plan.yml`**: the planner writes `brief.md`, `tasks.md` and doc changes, and a fresh auditor checks them. On an audit failure the planner retries once. `after-plan.mjs` opens or updates the draft PR, or posts the questions.
 - **`implement.yml`**: the implementer works task by task, with helper agents. `after-implement.mjs` pushes what passed review and moves the PR to agent review.
 - **`review.yml`**: screenshots, then the agent review. `after-review.mjs` posts findings and starts another round, or moves the PR to your final review.
-- **`ci.yml`**: `npm run verify` plus two guards. `harness-guard` fails an agent PR that touches the harness. `check-core-paths` fails one that changes a core path its brief didn't declare.
+- **`ci.yml`**: the config's `setup` and `verify` commands, `check-config` and `check-ids`, plus two guards. `harness-guard` fails an agent PR that touches the harness. `check-core-paths` fails one that changes a core path its brief didn't declare.
 - **`metrics.yml`** (`record-pr.mjs`) records each closed PR on the `agent-metrics` branch.
 
 ## PR stages

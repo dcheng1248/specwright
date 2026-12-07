@@ -3,27 +3,25 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyRisk,
   declaredCorePaths,
-  loadLists,
   matchesAny,
   maxRisk,
-  parseLists,
   protectedChanges,
   undeclaredCorePaths,
 } from '../payload/.agent/scripts/lib/rules.mjs';
+import { sampleConfig } from './fixture.mjs';
 
-const corePaths = loadLists('core-paths.yml').core_paths;
-const rules = loadLists('risk-rules.yml');
-const risk = (files) => classifyRisk(files, { corePaths, rules }).level;
+const config = sampleConfig();
+const corePaths = config.core_paths;
+const rules = { medium_paths: config.medium_paths, high_paths: config.high_paths };
+const risk = (files) => classifyRisk(files, { corePaths, rules, modules: config.modules }).level;
 
 describe('path rules', () => {
-  it('parses list files', () => {
-    expect(parseLists('# note\nitems:\n  - "a/**"\n  - b # why\n')).toEqual({ items: ['a/**', 'b'] });
-  });
-
   it('matches globs', () => {
     expect(matchesAny('packages/web/ARCHITECTURE.md', ['packages/*/ARCHITECTURE.md'])).toBe(true);
     expect(matchesAny('packages/core/src/model/a/b.ts', ['packages/core/src/model/**'])).toBe(true);
     expect(matchesAny('packages/core/src/rng.ts', ['packages/core/src/model/**'])).toBe(false);
+    expect(matchesAny('a.test.ts', ['**/*.test.*'])).toBe(true);
+    expect(matchesAny('src/deep/a.test.ts', ['**/*.test.*'])).toBe(true);
   });
 
   it('protects the harness but allows plans', () => {

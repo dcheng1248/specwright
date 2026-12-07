@@ -1,0 +1,77 @@
+# The pipeline's description of this repo. `/specwright:harness-configure` writes it;
+# `node .agent/scripts/check-config.mjs` checks it. Paths are relative to the repo root,
+# and globs use `*` (within a folder) and `**` (any depth).
+version: 1
+
+# The branch agent PRs merge into. The pipeline also reads its own files from here.
+target_branch: main
+
+merge:
+  mode: auto        # auto: your final approval merges. manual: you merge yourself.
+  method: squash    # squash, merge or rebase
+
+commands:
+  setup: npm ci                 # installs the project's dependencies; optional
+  verify: npm run verify        # must pass on every agent PR
+  build: npm run build          # needed only for screenshots
+
+spec:
+  # The root architecture doc: modules, dependencies, data flow.
+  architecture: docs/architecture.md
+  # Use case IDs. {MODULE} is a module's code, {NNN} three digits. Sub-cases add a letter: UC-CORE-004a.
+  id_pattern: UC-{MODULE}-{NNN}
+  # Files scanned for use case IDs. An `implemented` use case must appear in one.
+  tests:
+    - "**/*.test.*"
+
+# GitHub logins that own core paths outside any module, and every module without its own owners.
+owners: [your-login]
+# Extra logins whose reviews, labels and /answer comments the pipeline obeys. Owners are always included.
+reviewers: []
+
+# Agents plan and build module by module, each after the modules it depends on.
+modules:
+  - name: core                          # lowercase; used in messages and task names
+    code: CORE                          # optional; the {MODULE} part of IDs. Defaults to the name in capitals
+    path: packages/core
+    architecture: packages/core/ARCHITECTURE.md   # optional
+    use_cases: packages/core/USE_CASES.md
+    depends_on: []
+    owners: []                          # optional; approve this module's core paths. Empty means `owners`
+  - name: web
+    path: packages/web
+    use_cases: packages/web/USE_CASES.md
+    depends_on: [core]
+
+# Changes here need the plan to say so, and the owners' approval at merge.
+core_paths:
+  - docs/architecture.md
+  - packages/core/src/index.ts
+
+# Changes here make a PR at least medium risk. high_paths makes it high; use it only for a path
+# that is risky whatever the change.
+medium_paths:
+  - package.json
+  - package-lock.json
+high_paths: []
+
+# Optional Markdown files of extra rules, in plain sentences.
+rules:
+  project: .agent/project-rules.md   # checked in review, e.g. "Player-facing text is in French."
+  plan: .agent/plan-rules.md         # followed when planning
+
+# Model per agent role. Empty uses Claude Code's default.
+models:
+  planner: opus
+  auditor: ""
+  implementer: ""
+  reviewer: opus
+
+features:
+  metrics: true
+  screenshots:
+    enabled: false
+    dist: packages/web/dist                  # the static build to serve
+    scenarios: packages/web/screenshots.json # the screens to photograph
+    ui_paths: ["packages/web/**"]            # a PR touching these gets screenshots
+    setup: ""                                # extra runner setup, e.g. installing fonts

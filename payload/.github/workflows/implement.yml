@@ -54,6 +54,7 @@ jobs:
           prompt: Use the implement-plan skill for issue ${{ inputs.issue }}. The run mode and all input are in .agent-run/context.md.
           schema: .agent/schemas/implement.json
           tools: Read,Write,Edit,Glob,Grep,Skill,Task,Agent,TodoWrite,Bash
+          model: ${{ env.CONFIG_MODEL_IMPLEMENTER }}
           token: ${{ steps.app.outputs.token }}
           app-slug: ${{ steps.app.outputs.app-slug }}
           auth-mode: ${{ vars.CLAUDE_AUTH }}

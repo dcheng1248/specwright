@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkIds } from '../payload/.agent/scripts/lib/ids.mjs';
+import { checkIds, untestedIds } from '../payload/.agent/scripts/lib/ids.mjs';
 
 const doc = (id, status) => `| ${id} | something | ${status} |\n`;
 
@@ -52,11 +52,36 @@ describe('sub-cases', () => {
 describe('use cases stay out of architecture files', () => {
   it('rejects a use case table in an architecture file', () => {
     expect(checkIds([], [], [doc('UC-CORE-001', 'planned')])).toEqual([
-      "UC-CORE-001 is listed in an architecture file. Use cases belong in the module's USE_CASES.md",
+      "UC-CORE-001 is listed in an architecture file. Use cases belong in the module's use case file",
     ]);
   });
 
   it('allows architecture files to mention an ID in prose', () => {
     expect(checkIds([doc('UC-CORE-001', 'planned')], [], ['See UC-CORE-001 in USE_CASES.md.'])).toEqual([]);
+  });
+});
+
+describe('untested use cases', () => {
+  it('accepts untested use cases without tests and lists them', () => {
+    const docs = [`${doc('UC-CORE-001', 'untested')}\n${doc('UC-CORE-002', 'planned')}`];
+    expect(checkIds(docs, [])).toEqual([]);
+    expect(untestedIds(docs)).toEqual(['UC-CORE-001']);
+  });
+
+  it('lists untested sub-cases instead of their parent', () => {
+    const docs = [`${doc('UC-CORE-004', 'untested')}\n- **UC-CORE-004a A:** rule.\n- **UC-CORE-004b B** (implemented): rule.\n`];
+    expect(untestedIds(docs)).toEqual(['UC-CORE-004a']);
+    expect(checkIds(docs, [])).toEqual(['UC-CORE-004b is implemented but no test references it']);
+  });
+});
+
+describe('configured ID pattern', () => {
+  const idPattern = 'REQ-{MODULE}-{NNN}';
+
+  it('reads IDs in the configured pattern only', () => {
+    const docs = [doc('REQ-API-001', 'implemented')];
+    expect(checkIds(docs, ['REQ-API-001'], [], { idPattern })).toEqual([]);
+    expect(checkIds(docs, [], [], { idPattern })).toEqual(['REQ-API-001 is implemented but no test references it']);
+    expect(checkIds(docs, ['UC-API-001'], [], { idPattern })).toEqual(['REQ-API-001 is implemented but no test references it']);
   });
 });
