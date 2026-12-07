@@ -2,7 +2,7 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
-## Unreleased
+## 0.1.0
 First portable version, extracted from the repo where the pipeline was built.
 
 ### Config changes
