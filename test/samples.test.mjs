@@ -4,7 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
+// Each test runs several real scripts.
+vi.setConfig({ testTimeout: 60_000 });
 import { stringify } from 'yaml';
 
 const ROOT = resolve('.');
@@ -41,7 +44,7 @@ function install(dir) {
   symlinkSync(join(ROOT, 'node_modules'), join(dir, '.agent', 'node_modules'), 'junction');
 }
 
-const detected = (dir) => JSON.parse(plugin(dir, 'detect.mjs', ['--repo', dir]).out);
+const detected = (dir) => JSON.parse(plugin(dir, 'detect.mjs', ['--repo', dir, '--owner', 'alice', '--default-branch', 'main']).out);
 const writeConfig = (dir, config) => writeFileSync(join(dir, '.agent', 'config.yml'), stringify(config));
 const useCases = (name, rows) => `# ${name} use cases\n\n| ID | Use case | Status |\n|---|---|---|\n${rows.map((row) => `| ${row.join(' | ')} |`).join('\n')}\n`;
 
