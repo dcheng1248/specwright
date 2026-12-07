@@ -2,7 +2,7 @@
 
 The brief is the plan PR's body. Its job is to give the reviewer a clear picture of the plan without opening `tasks.md` or the docs. Say what changes and how it behaves. Don't just list paths, IDs or yes/no answers. Assume the reviewer doesn't remember the code: when you name a type, module or file, say in a few words what it is.
 
-Everything from the title to "Screenshots" must fit on one screen. Keep the sections below it short too.
+The top part of the brief, from the title to "Screenshots", must fit in about one and a half screens. Keep the sections below it short too. The per-node lines under each Architecture diagram are expected and don't count as long-winded, as long as each is a single short line.
 
 ## Changes since last review
 Only on revisions. Say what moved since the last review and why, one line each. Otherwise leave this section out.
@@ -39,17 +39,24 @@ High level only: what the user or caller can now do, and the rules that matter t
 ## Architecture
 Two levels, so the reviewer can zoom in:
 1. **Modules.** Always draw the same top-level diagram: every module in `.agent/config.yml` and its `depends_on`, with each module this plan touches coloured as changed. Under it, one line per changed module on what changes there.
-2. **Inside each changed module.** One diagram per changed module, showing only the parts involved (files, types or classes, each labelled with what it holds or does in a few words) and how they connect, coloured as added, changed or removed. Under it, one or two lines on what changed and why, then "Design choices:" with every design choice in that module, one line each with its reason. Write "None" after it if there are none.
+2. **Inside each changed module.** One diagram per changed module, showing only the parts involved (files, types or classes) and how they connect, coloured as added, changed or removed. Under it, the per-node lines, then "Design choices:" with every design choice in that module, one line each with its reason. Write "None" after it if there are none.
+
+Each node's text is only the name of a module, file, type or class, such as `CM["model/consorts.ts"]` or `GS["GameState"]`, with no description inside the node. Under each module's diagram, write one line per coloured node, in the order the nodes appear in the diagram: for an added part, what it does; for a changed part, what changed, at a high level; for a removed part, what replaced it or why it went. Uncoloured nodes get no line. These lines say what each part is or what changed; the design choices below them say why. For example:
+- `model/consorts.ts`: the 位分 list and the consort types
+- `GameState`: gains the list of consorts
 
 Write "No change" under a level if nothing there changes.
 
 ## Data flow
 Walk the reviewer through what happens when the user uses the new or changed feature, as a Mermaid `sequenceDiagram` with `User` and the modules involved as participants. Label each message with what the data means in plain words, such as "chosen file, size and name", not type or function names. Wrap new steps in `rect rgb(216,245,216)` and changed steps in `rect rgb(255,241,194)`. Draw one diagram per feature whose flow differs, and at most three. Under each, one line on anything surprising, such as data that isn't stored. Write "No change" if no data moves differently.
 
-Diagrams use these styles. Write the legend line under each diagram. Mark a new or changed edge by adding `(new)` or `(changed)` to its label. Always put edge labels and node text in double quotes, or brackets, parentheses and `%` break the diagram:
+Diagrams use these styles. Write the legend line under each diagram. Mark a new or changed edge by adding `(new)` or `(changed)` to its label. Keep each edge label, and each message label in the Data flow `sequenceDiagram`, to a few words. Always put edge labels and node text in double quotes, or brackets, parentheses and `%` break the diagram. Start every Mermaid diagram with `%%{init: {"themeCSS": "foreignObject { overflow: visible; }"}}%%`, so no label is cut off when the reader's font is wider than the one Mermaid measured with. For example:
 ```
-A -->|"UserId (changed)"| B
-N["renderProfile: draws the profile page"]:::changed
+%%{init: {"themeCSS": "foreignObject { overflow: visible; }"}}%%
+flowchart LR
+P["profile/render.ts"]:::changed
+U["UserId"]
+U -->|"reads (changed)"| P
 ```
 ```
 classDef added fill:#d8f5d8,stroke:#2e7d32
