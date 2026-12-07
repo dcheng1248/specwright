@@ -1,4 +1,5 @@
-// Safe to re-run. Usage: GITHUB_REPOSITORY=owner/repo node .agent/scripts/setup-repo.mjs --app-id <id> --reviewers <login[,login]>
+// Safe to re-run. Usage: GITHUB_REPOSITORY=owner/repo node .agent/scripts/setup-repo.mjs --app-id <id>
+// Reviewers and owners come from .agent/config.yml, not from repo variables.
 import { api, gh, repo } from './lib/github.mjs';
 import { METRICS_BRANCH, ensureBranch } from './lib/store.mjs';
 
@@ -9,7 +10,6 @@ const option = (name) => {
   return value;
 };
 const appId = Number(option('app-id'));
-const reviewers = option('reviewers');
 
 const LABELS = {
   'ready-for-agent': ['0e8a16', 'Queued for the pipeline'],
@@ -37,8 +37,15 @@ for (const [name, [color, description]] of Object.entries(LABELS)) {
   gh(['label', 'create', name, '--repo', repo(), '--color', color, '--description', description, '--force']);
 }
 
-for (const [name, value] of Object.entries({ AGENT_REVIEWERS: reviewers, MAX_ACTIVE_ISSUES: '1', CLAUDE_AUTH: 'oauth' })) {
+for (const [name, value] of Object.entries({ MAX_ACTIVE_ISSUES: '1', CLAUDE_AUTH: 'oauth' })) {
   gh(['variable', 'set', name, '--repo', repo(), '--body', value]);
+}
+
+// Older installs kept reviewers in a variable. The config replaces it.
+try {
+  gh(['variable', 'delete', 'AGENT_REVIEWERS', '--repo', repo()]);
+} catch {
+  // Not set.
 }
 
 api(`/repos/${repo()}`, { method: 'PATCH', body: { allow_auto_merge: true, allow_merge_commit: true } });

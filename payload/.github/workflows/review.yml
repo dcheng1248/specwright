@@ -18,7 +18,6 @@ env:
   ISSUE: ${{ inputs.issue }}
   PR: ${{ inputs.pr }}
   MODE: agent-review
-  AGENT_REVIEWERS: ${{ vars.AGENT_REVIEWERS }}
   CLAUDE_AUTH: ${{ vars.CLAUDE_AUTH }}
 jobs:
   review:

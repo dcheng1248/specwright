@@ -22,7 +22,6 @@ env:
   ISSUE: ${{ inputs.issue }}
   PR: ${{ inputs.pr }}
   MODE: ${{ inputs.mode }}
-  AGENT_REVIEWERS: ${{ vars.AGENT_REVIEWERS }}
   CLAUDE_AUTH: ${{ vars.CLAUDE_AUTH }}
 jobs:
   implement:

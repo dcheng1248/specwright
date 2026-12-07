@@ -54,7 +54,7 @@ if (!Number.isInteger(maxActive) || maxActive < 1) throw new Error('MAX_ACTIVE_I
 const decision = decideDispatch({
   issues: loadIssues(),
   maxActive,
-  reviewers: parseReviewers(process.env.AGENT_REVIEWERS),
+  reviewers: parseReviewers(process.env.CONFIG_REVIEWERS),
 });
 
 for (const number of decision.start) {

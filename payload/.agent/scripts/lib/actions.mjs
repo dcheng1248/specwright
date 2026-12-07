@@ -1,8 +1,8 @@
-import { addLabels, api, bumpState, comment, gh, removeLabel, requestReview, reviewersFromEnv, runWorkflow, setStage } from './github.mjs';
+import { addLabels, api, bumpState, comment, gh, removeLabel, requestReview, ownersFromEnv, runWorkflow, setStage } from './github.mjs';
 
 export function askForReview(pr) {
   try {
-    requestReview(pr, reviewersFromEnv());
+    requestReview(pr, ownersFromEnv());
   } catch {
     console.log('Could not request review. It may already be requested.');
   }

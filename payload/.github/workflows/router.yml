@@ -35,4 +35,3 @@ jobs:
       - run: node .agent/scripts/route.mjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          AGENT_REVIEWERS: ${{ vars.AGENT_REVIEWERS }}

@@ -41,8 +41,17 @@ When the audit rejects a plan, the planner automatically gets one retry with the
 
 ## Settings
 - `MAX_ACTIVE_ISSUES`: how many issues run at once. Keep it at 1; the rest of the pipeline is designed for one at a time.
-- `AGENT_REVIEWERS`: accounts whose issues, labels, reviews and answers count.
 - `CLAUDE_AUTH`: see `auth.md`.
+
+## Owners and reviewers
+All in `.agent/config.yml`:
+- **`owners`**: the default owners. They own the pipeline's own files and every core path outside a module, and are asked to review each agent PR.
+- **A module's `owners`**: approve changes to core paths inside that module. Empty means the default owners.
+- **`reviewers`**: extra people the pipeline listens to.
+
+The pipeline obeys issues, labels, reviews, `/answer` and `/resume` only from owners and reviewers. Anyone on that list can approve a plan. Owners are enforced at merge, through `.github/CODEOWNERS` and branch protection's "require review from code owners".
+
+`.agent/scripts/codeowners.mjs` writes a marked block at the end of `.github/CODEOWNERS` from the config. Lines above the block are yours and stay as they are. The last matching line wins in CODEOWNERS, so the block's owners apply to the paths it lists. After changing owners, modules or core paths, run `node .agent/scripts/codeowners.mjs print` to review the result and any owners it replaces, then `write`. CI fails while the block is out of date.
 
 ## Blocked issues
 Add GitHub's "blocked by" link. An issue starts only when all its blockers are closed as completed. A blocker closed as not planned or duplicate keeps it waiting until you remove the link.

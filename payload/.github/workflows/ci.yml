@@ -20,6 +20,7 @@ jobs:
       - run: bash -euo pipefail -c "$CONFIG_VERIFY"
       - run: node .agent/scripts/check-config.mjs
       - run: node .agent/scripts/check-ids.mjs
+      - run: node .agent/scripts/codeowners.mjs check
 
   # The guards run the scripts from the base branch, so a PR cannot change its own checks.
   harness-guard:

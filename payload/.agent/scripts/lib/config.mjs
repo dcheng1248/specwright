@@ -227,6 +227,10 @@ export function configEnv(config) {
     METRICS: String(config.features.metrics),
     SCREENSHOTS: String(config.features.screenshots.enabled),
     SCREENSHOTS_SETUP: config.features.screenshots.setup,
+    // Whose issues, labels, reviews and commands the pipeline obeys.
+    REVIEWERS: config.reviewers.join(','),
+    // Who is asked to review agent PRs. GitHub adds code owners of touched paths itself.
+    OWNERS: config.owners.join(','),
   };
   const lines = Object.entries(values).map(([name, value]) => {
     if (/[\r\n]/.test(value)) throw new Error(`Config value for ${name} must be one line`);
