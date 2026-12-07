@@ -25,7 +25,7 @@ describe('path rules', () => {
   });
 
   it('protects the harness but allows plans', () => {
-    const files = ['.github/workflows/ci.yml', '.claude/skills/a.md', '.agent/scripts/a.mjs', 'CLAUDE.md', '.agent/plans/issue-1/brief.md', 'docs/a.md'];
+    const files = ['.github/workflows/agent-ci.yml', '.claude/skills/a.md', '.agent/scripts/a.mjs', 'CLAUDE.md', '.agent/plans/issue-1/brief.md', 'docs/a.md'];
     expect(protectedChanges(files)).toEqual(files.slice(0, 4));
   });
 
@@ -68,7 +68,7 @@ describe('risk rules', () => {
   it('raises for several modules, dependencies, the data model and the harness', () => {
     expect(risk(['packages/web/src/a.ts', 'packages/content/src/a.ts'])).toBe('medium');
     expect(risk(['package-lock.json'])).toBe('medium');
-    expect(risk(['.github/workflows/ci.yml'])).toBe('high');
+    expect(risk(['.github/workflows/agent-ci.yml'])).toBe('high');
   });
 
   it('leaves a high rating for model and schema changes to the planner', () => {

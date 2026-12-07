@@ -22,7 +22,7 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
 };
 
-// Fixed randomness and time, so an unchanged screen renders identically on main and on the PR.
+// Fixed randomness and time, so an unchanged screen renders identically on the target branch and on the PR.
 const FIXED_RANDOMNESS = () => {
   let state = 0x2545f491;
   const next = () => {

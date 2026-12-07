@@ -4,13 +4,15 @@ How the pipeline is wired. For what you do day to day, see `operations.md`. When
 
 ## Parts
 - **GitHub Actions workflows** in `.github/workflows/`. Each agent run happens in one of them.
-- **Config** in `.agent/config.yml`: the repo's commands, spec docs, modules, owners, core and risk paths, models and optional features. Scripts read it directly; workflows get its values as `CONFIG_*` variables from `.github/actions/setup-harness`. `check-config.mjs` checks it.
+- **Config** in `.agent/config.yml`: the repo's commands, spec docs, modules, owners, core and risk paths, models and optional features. Scripts read it directly; workflows get its values as `CONFIG_*` variables from `.github/actions/agent-setup`. `check-config.mjs` checks it.
 - **Scripts** in `.agent/scripts/`, with their own dependencies in `.agent/package.json`, apart from the project's. They decide the next step and change labels, comments and branches. The decision logic is pure and tested (`lib/decide.mjs`, `lib/rules.mjs`).
-- **Skills** in `.claude/skills/`. These are the instructions the agents follow: `plan-issue`, `audit-plan`, `implement-plan`, `review-code` and `review-against-docs`.
+- **Skills** in `.claude/skills/`. These are the instructions the agents follow: `harness-plan-issue`, `harness-audit-plan`, `harness-implement-plan`, `harness-review-code` and `harness-review-against-docs`.
 - **A GitHub App**, which every workflow acts as. It is why the pipeline's comments and review requests reach you as notifications.
 - **State**, all kept on GitHub: labels, one bookkeeping comment per PR (`<!-- agent-state: … -->`), and the `agent-metrics` and `agent-screenshots` branches.
 
-Every run copies `.agent/` from `main` and merges `main` into the issue branch first (`.github/actions/prepare-branch`). So agents always use `main`'s harness, and a harness change takes effect for the next run once merged.
+Every run copies `.agent/` from the **default branch** and bases the issue branch on the **target branch** (`target_branch` in the config), merging it in first (`.github/actions/agent-prepare-branch`). So agents always use the default branch's harness, and a harness change takes effect for the next run once merged.
+
+GitHub runs issue, comment, schedule and `workflow_run` workflows only from the default branch, but pull request CI from the PR's base branch. So the harness must be on both branches. When the target branch is not the default branch, install and upgrade the harness on the default branch, then merge the default branch into the target branch. A run stops if the two copies differ.
 
 ## Events and workflows
 ```mermaid
@@ -22,13 +24,13 @@ flowchart LR
     resume["comment /resume on the PR"]
   end
   subgraph wf["Workflows"]
-    dispatch["dispatch.yml (also hourly)"]
-    router["router.yml"]
-    plan["plan.yml: plan, audit, one retry"]
-    implement["implement.yml"]
-    agentreview["review.yml: agent review on Opus"]
-    ci["ci.yml: verify, harness-guard, check-core-paths"]
-    metrics["metrics.yml"]
+    dispatch["agent-dispatch.yml (also hourly)"]
+    router["agent-router.yml"]
+    plan["agent-plan.yml: plan, audit, one retry"]
+    implement["agent-implement.yml"]
+    agentreview["agent-review.yml: agent review on Opus"]
+    ci["agent-ci.yml: verify, agent-guard-harness, agent-guard-core-paths"]
+    metrics["agent-metrics.yml"]
   end
   label --> dispatch
   dispatch -->|"starts an issue"| plan
@@ -46,13 +48,13 @@ flowchart LR
   closed --> metrics
 ```
 
-- **`dispatch.yml`** (`dispatch.mjs`) starts queued issues within `MAX_ACTIVE_ISSUES` and respects "blocked by" links. When a PR closes, it frees the issue's slot.
-- **`router.yml`** (`route.mjs` → `routeEvent` in `lib/decide.mjs`) turns your reviews, labels, `/answer` and `/resume` comments, and finished CI runs into the next step. It ignores people outside the config's reviewer list (see "Owners and reviewers" in `operations.md`).
-- **`plan.yml`**: the planner writes `brief.md`, `tasks.md` and doc changes, and a fresh auditor checks them. On an audit failure the planner retries once. `after-plan.mjs` opens or updates the draft PR, or posts the questions.
-- **`implement.yml`**: the implementer works task by task, with helper agents. `after-implement.mjs` pushes what passed review and moves the PR to agent review.
-- **`review.yml`**: screenshots, then the agent review. `after-review.mjs` posts findings and starts another round, or moves the PR to your final review.
-- **`ci.yml`**: the config's `setup` and `verify` commands, `check-config` and `check-ids`, plus two guards. `harness-guard` fails an agent PR that touches the harness. `check-core-paths` fails one that changes a core path its brief didn't declare.
-- **`metrics.yml`** (`record-pr.mjs`) records each closed PR on the `agent-metrics` branch.
+- **`agent-dispatch.yml`** (`dispatch.mjs`) starts queued issues within `MAX_ACTIVE_ISSUES` and respects "blocked by" links. When a PR closes, it frees the issue's slot.
+- **`agent-router.yml`** (`route.mjs` → `routeEvent` in `lib/decide.mjs`) turns your reviews, labels, `/answer` and `/resume` comments, and finished CI runs into the next step. It ignores people outside the config's reviewer list (see "Owners and reviewers" in `operations.md`).
+- **`agent-plan.yml`**: the planner writes `brief.md`, `tasks.md` and doc changes, and a fresh auditor checks them. On an audit failure the planner retries once. `after-plan.mjs` opens or updates the draft PR, or posts the questions.
+- **`agent-implement.yml`**: the implementer works task by task, with helper agents. `after-implement.mjs` pushes what passed review and moves the PR to agent review.
+- **`agent-review.yml`**: screenshots, then the agent review. `after-review.mjs` posts findings and starts another round, or moves the PR to your final review.
+- **`agent-ci.yml`**: the config's `setup` and `verify` commands, `check-config` and `check-ids`, plus two guards. `agent-guard-harness` fails an agent PR that touches the harness. `agent-guard-core-paths` fails one that changes a core path its brief didn't declare.
+- **`agent-metrics.yml`** (`record-pr.mjs`) records each closed PR on the `agent-metrics` branch.
 
 ## PR stages
 Each agent PR carries exactly one `stage:` label. `needs-human` is added on top of a stage and pauses it.
@@ -70,7 +72,7 @@ stateDiagram-v2
   agent_review --> human_review: review passes
   human_review --> implementing: you request changes
   human_review --> planning: /replan
-  human_review --> [*]: you approve, auto-merge
+  human_review --> [*]: you approve, merge
 ```
 
 States are the labels `stage:planning`, `stage:plan-review`, `stage:implementing`, `stage:agent-review` and `stage:human-review`.

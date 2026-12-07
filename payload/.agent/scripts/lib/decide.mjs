@@ -9,7 +9,7 @@ export const STAGES = [
   'stage:human-review',
 ];
 export const MAX_REVIEW_ROUNDS = 3;
-export const GUARD_JOBS = ['harness-guard', 'check-core-paths'];
+export const GUARD_JOBS = ['agent-guard-harness', 'agent-guard-core-paths'];
 
 export const parseReviewers = (value = '') =>
   value.split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);

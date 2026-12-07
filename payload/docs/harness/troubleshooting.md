@@ -25,20 +25,21 @@ Only owners and reviewers in `.agent/config.yml` count. When you post a command 
 | Issue has `needs-clarification` | The planner has questions | Answer with `/answer`. If an answer changes the requirements, also edit the issue text so the reviewer sees the same thing |
 | Issue has `needs-human` after "failed its audit twice" | The plan broke an audit rule twice. Sometimes the audit rule itself is wrong | If the plan is at fault, edit the issue to clear it up. If the rule is wrong, fix the harness and merge first. Then remove `needs-human` and `agent:in-progress`, and add `ready-for-agent` |
 | "The plan run failed" (or audit, plan-retry, audit-retry) | The agent crashed, hit a limit, or wrote no plan | Same retry as above. A retry plans from scratch, so put anything from your review into the issue text first |
-| PR: "A guard check failed: check-core-paths" | The brief doesn't declare a core path the PR changed | Add the path under "## Core paths" in `.agent/plans/issue-<N>/brief.md` on the branch, push, then comment `/resume` |
-| PR: "A guard check failed: harness-guard" | The agent changed `.github/`, `.claude/`, `.agent/` (outside `plans/`) or `CLAUDE.md` | Request changes saying not to touch it, or remove the change by hand and `/resume` |
+| PR: "A guard check failed: agent-guard-core-paths" | The brief doesn't declare a core path the PR changed | Add the path under "## Core paths" in `.agent/plans/issue-<N>/brief.md` on the branch, push, then comment `/resume` |
+| PR: "A guard check failed: agent-guard-harness" | The agent changed `.github/`, `.claude/`, `.agent/` (outside `plans/`) or `CLAUDE.md` | Request changes saying not to touch it, or remove the change by hand and `/resume` |
 | PR: "The agent review run failed" or "Agent review did not return a verdict" | Usually a one-off: the reviewer ended without its structured verdict | Comment `/resume`. It reruns only the review if CI passed. **Don't** request changes, which would send the code back to the implementer |
 | PR: "too few helper agents" (review) | The reviewer skipped the required two helpers | `/resume` |
 | PR: `needs-human` after the third failed round | CI or the agent review failed three times in a row | Read the findings. Request changes with guidance, or fix it yourself, push, and `/resume` |
 | PR: "The implement run failed", or an implementation stopped | A crash, a limit, or a task that kept failing review. Tasks that passed are pushed | Request changes. The router picks `resume`, `plan` or `human` from the saved progress (`operations.md`, "Stopped implementations") |
 | PR at `stage:agent-review`, no `needs-human`, nothing running | CI is still running, or CI ran on an older commit, so the router ignored it | Wait for CI. If it finished on the current head and no review started, rerun the latest CI run on the branch. Its result then reaches the router |
 | PR at `stage:agent-review` with `needs-human`, and you've fixed the cause | The router ignores CI while `needs-human` is set | `/resume` |
-| A run failed in "prepare branch" at `git merge` | The issue branch conflicts with `main` | Merge `main` into `agent/issue-<N>` locally, resolve, and push. Then retry as the stage requires: `/resume` in agent review, otherwise request changes |
-| A run failed in "prepare branch" at `git diff --quiet` | The branch's harness files differ from `main`'s | Make the harness on the branch match `main`, push, and retry |
+| A run failed in "prepare branch" at `git merge` | The issue branch conflicts with the target branch | Merge the target branch into `agent/issue-<N>` locally, resolve, and push. Then retry as the stage requires: `/resume` in agent review, otherwise request changes |
+| A run failed in "prepare branch": "The harness on <target> differs from <default>" | The harness on the target branch and the default branch differ, often after an upgrade merged into only one of them | Merge the default branch into the target branch, then retry |
+| A run failed in "prepare branch": "The target branch … does not exist" | `target_branch` in the config names a missing branch | Create it from the default branch, or re-run `setup-repo.mjs` |
 | You requested changes on a plan but it looks unchanged | The revision is still running, or your page is stale | Check the PR's commits and the brief's "Changes since last review". Reload. In "Files changed", view all commits |
 | You approved but nothing merged | The approval was on an older commit, or checks are still running | Approve the latest commit. Auto-merge waits for the required checks |
 | A slash command did nothing | Wrong place, not at the start of the comment, an account outside the config's owners and reviewers, or the wrong stage | See the table above. `/resume` replies when it doesn't apply |
 | A run hit the job's time limit | The work was too big for one run. Nothing is saved | Request changes to retry. If it keeps happening, split the issue |
 
 ## After fixing a harness bug
-Harness changes apply to the next run once merged to `main`. Retry the stuck issue or PR after the merge, not before.
+Harness changes apply to the next run once merged to the default branch (and the target branch, if different). Retry the stuck issue or PR after the merge, not before.

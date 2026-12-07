@@ -1,4 +1,4 @@
-// Compares .agent-run/screenshots/after (the PR) with .agent-run/screenshots/before (main).
+// Compares .agent-run/screenshots/after (the PR) with .agent-run/screenshots/before (the target branch).
 // Writes .agent-run/screenshots/result.json, listing each screen as changed, new, unchanged, removed or failed.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import pixelmatch from 'pixelmatch';

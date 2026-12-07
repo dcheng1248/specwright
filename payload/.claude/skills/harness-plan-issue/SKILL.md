@@ -1,5 +1,5 @@
 ---
-name: plan-issue
+name: harness-plan-issue
 description: Plan one GitHub issue in the unattended pipeline. Updates use cases (and architecture docs only for structural changes) and writes brief.md and tasks.md, or returns questions if anything is unclear.
 ---
 

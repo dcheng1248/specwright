@@ -44,9 +44,9 @@ function publish() {
   const body = `${brief}\n\nCloses #${issue}\n`;
   const pr = existingPr
     ? api(`pulls/${existingPr}`, { method: 'PATCH', body: { body } })
-    : api('pulls', { method: 'POST', body: { title: plan.pr_title, head: branch, base: 'main', body, draft: true } });
+    : api('pulls', { method: 'POST', body: { title: plan.pr_title, head: branch, base: process.env.CONFIG_TARGET_BRANCH, body, draft: true } });
 
-  const files = git(['diff', '--name-only', 'origin/main...HEAD']).split('\n').filter(Boolean);
+  const files = git(['diff', '--name-only', `origin/${process.env.CONFIG_TARGET_BRANCH}...HEAD`]).split('\n').filter(Boolean);
   const floor = classifyRisk(files, riskOptions(loadConfig()));
   const risk = maxRisk(plan.risk, floor.level);
   const labels = labelNames(pr);
