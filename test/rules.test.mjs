@@ -9,7 +9,7 @@ import {
   parseLists,
   protectedChanges,
   undeclaredCorePaths,
-} from '../lib/rules.mjs';
+} from '../payload/.agent/scripts/lib/rules.mjs';
 
 const corePaths = loadLists('core-paths.yml').core_paths;
 const rules = loadLists('risk-rules.yml');
@@ -51,7 +51,7 @@ describe('path rules', () => {
   });
 
   it('reads core paths from the brief template layout', () => {
-    const template = readFileSync('.agent/brief-template.md', 'utf8');
+    const template = readFileSync('payload/.agent/brief-template.md', 'utf8');
     expect(declaredCorePaths(template)).toEqual(['path']);
   });
 });

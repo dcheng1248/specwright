@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkIds } from '../lib/ids.mjs';
+import { checkIds } from '../payload/.agent/scripts/lib/ids.mjs';
 
 const doc = (id, status) => `| ${id} | something | ${status} |\n`;
 

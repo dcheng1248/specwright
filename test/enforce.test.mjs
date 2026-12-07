@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REQUIRED_REVIEW_HELPERS, checkHelpers, countTasks, requiredImplementHelpers } from '../lib/enforce.mjs';
+import { REQUIRED_REVIEW_HELPERS, checkHelpers, countTasks, requiredImplementHelpers } from '../payload/.agent/scripts/lib/enforce.mjs';
 
 describe('helper agent rules', () => {
   it('counts task headings at any depth', () => {

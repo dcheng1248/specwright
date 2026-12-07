@@ -1,0 +1,11 @@
+{
+  "name": "specwright",
+  "owner": { "name": "dcheng1248" },
+  "plugins": [
+    {
+      "name": "specwright",
+      "source": "./",
+      "description": "Install, configure and upgrade a spec-driven issue-to-PR agent pipeline in a GitHub repo."
+    }
+  ]
+}

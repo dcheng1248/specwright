@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIT_HEADING, auditFeedback } from '../lib/audit.mjs';
+import { AUDIT_HEADING, auditFeedback } from '../payload/.agent/scripts/lib/audit.mjs';
 
 describe('audit feedback', () => {
   it('gives nothing when the audit passed', () => {

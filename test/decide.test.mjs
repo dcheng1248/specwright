@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideDispatch, failedRound, failureHint, issueFromBranch, parseReviewers, routeEvent } from '../lib/decide.mjs';
+import { decideDispatch, failedRound, failureHint, issueFromBranch, parseReviewers, routeEvent } from '../payload/.agent/scripts/lib/decide.mjs';
 
 const reviewers = ['owner'];
 const issue = (number, extra = {}) => ({

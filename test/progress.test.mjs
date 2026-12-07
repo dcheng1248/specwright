@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { retryMode, reviewPassed, reviewedThrough, taskReviews } from '../lib/progress.mjs';
+import { retryMode, reviewPassed, reviewedThrough, taskReviews } from '../payload/.agent/scripts/lib/progress.mjs';
 
 const PASS = '### Spec Compliance\n- ✅ Spec compliant\n### Assessment\n**Task quality:** Approved\n';
 const FAIL = '### Spec Compliance\n- ❌ Issues found: missing x\n### Assessment\n**Task quality:** Needs fixes\n';

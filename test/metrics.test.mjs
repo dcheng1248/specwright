@@ -7,7 +7,7 @@ import {
   parseJsonl,
   summarizeExecution,
   waitingMs,
-} from '../lib/metrics.mjs';
+} from '../payload/.agent/scripts/lib/metrics.mjs';
 
 const pr = (number, extra = {}) => ({
   pr: number, outcome: 'merged', risk_plan: 'low', risk_final: 'low', risk_corrected: false,

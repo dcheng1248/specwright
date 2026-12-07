@@ -1,0 +1,4 @@
+[
+  { "name": "home", "description": "Home screen", "steps": [{ "waitFor": "#home" }] },
+  { "name": "settings", "description": "Settings dialog", "steps": [{ "click": "#open-settings" }, { "waitFor": ".settings[open]" }] }
+]

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { changesUi, classifyScreens, parseScenarios, screenshotComment, uploads } from '../lib/screenshots.mjs';
+import { changesUi, classifyScreens, parseScenarios, screenshotComment, uploads } from '../payload/.agent/scripts/lib/screenshots.mjs';
 
 const shot = (name, extra = {}) => ({ name, description: `${name} screen`, ...extra });
 
@@ -11,8 +11,8 @@ describe('screen list', () => {
     expect(changesUi(['packages/core/src/rng.ts', 'docs/architecture.md'])).toBe(false);
   });
 
-  it('accepts the repo scenario file', () => {
-    expect(() => parseScenarios(readFileSync('packages/web/screenshots.json', 'utf8'))).not.toThrow();
+  it('accepts a valid scenario file', () => {
+    expect(() => parseScenarios(readFileSync('test/fixtures/screenshots.json', 'utf8'))).not.toThrow();
   });
 
   it.each([
