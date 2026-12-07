@@ -12,6 +12,27 @@ const ROLES = ['planner', 'auditor', 'implementer', 'reviewer'];
 const MERGE_MODES = ['auto', 'manual'];
 const MERGE_METHODS = ['squash', 'merge', 'rebase'];
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+/** Agent tools with an adapter in .github/actions/agent-run. */
+const RUNNERS = ['claude-code'];
+/** How the agent signs in, with the non-secret settings each needs. Secrets stay in GitHub secrets. */
+const LOGINS = {
+  api: { required: [] },
+  oauth: { required: [] },
+  federation: { required: ['federation_rule_id', 'organization_id'] },
+  bedrock: { required: ['role_to_assume'] },
+  vertex: { required: ['workload_identity_provider', 'service_account'] },
+  foundry: { required: ['client_id', 'tenant_id', 'subscription_id'] },
+};
+const ALL_LOGIN_SETTINGS = [
+  'federation_rule_id', 'organization_id', 'service_account_id', 'workspace_id',
+  'role_to_assume', 'workload_identity_provider', 'service_account', 'client_id', 'tenant_id', 'subscription_id',
+];
+/** Provider variables the agent may be given. Anything else could change how the runner behaves. */
+const AGENT_ENV = [
+  'AWS_REGION', 'ANTHROPIC_BEDROCK_BASE_URL', 'ANTHROPIC_VERTEX_PROJECT_ID', 'CLOUD_ML_REGION', 'ANTHROPIC_VERTEX_BASE_URL',
+  'ANTHROPIC_FOUNDRY_RESOURCE', 'ANTHROPIC_FOUNDRY_BASE_URL',
+  'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL',
+];
 const MODULE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 const MODULE_CODE = /^[A-Z][A-Z0-9]*$/;
 
@@ -120,6 +141,29 @@ export function validateConfig(raw) {
     }
   }
 
+  if (raw.agent !== undefined) {
+    const agent = raw.agent;
+    need(isObject(agent), 'agent must be a mapping');
+    if (isObject(agent)) {
+      need(agent.runner === undefined || RUNNERS.includes(agent.runner), `agent.runner must be one of ${RUNNERS.join(', ')}`);
+      need(agent.login === undefined || Object.hasOwn(LOGINS, agent.login), `agent.login must be one of ${Object.keys(LOGINS).join(', ')}`);
+      const settings = agent.login_settings ?? {};
+      need(isObject(settings), 'agent.login_settings must be a mapping');
+      for (const key of LOGINS[agent.login]?.required ?? []) {
+        need(typeof settings[key] === 'string' && settings[key].length > 0, `agent.login_settings.${key} is required for login ${agent.login}`);
+      }
+      for (const key of Object.keys(isObject(settings) ? settings : {})) {
+        need(ALL_LOGIN_SETTINGS.includes(key), `agent.login_settings: unknown setting ${key}`);
+      }
+      const env = agent.env ?? {};
+      need(isObject(env), 'agent.env must be a mapping');
+      for (const [key, value] of Object.entries(isObject(env) ? env : {})) {
+        need(AGENT_ENV.includes(key), `agent.env: ${key} is not a supported variable. Supported: ${AGENT_ENV.join(', ')}`);
+        need(typeof value === 'string', `agent.env.${key} must be a string`);
+      }
+    }
+  }
+
   const screenshots = raw.features?.screenshots;
   if (screenshots?.enabled) {
     need(typeof screenshots.dist === 'string', 'features.screenshots.dist must be the build output folder');
@@ -183,6 +227,12 @@ export function normalizeConfig(raw) {
     high_paths: raw.high_paths ?? [],
     rules: { project: raw.rules?.project ?? null, plan: raw.rules?.plan ?? null },
     models: Object.fromEntries(ROLES.map((role) => [role, raw.models?.[role] ?? ''])),
+    agent: {
+      runner: raw.agent?.runner ?? 'claude-code',
+      login: raw.agent?.login ?? 'api',
+      login_settings: Object.fromEntries(ALL_LOGIN_SETTINGS.map((key) => [key, raw.agent?.login_settings?.[key] ?? ''])),
+      env: raw.agent?.env ?? {},
+    },
     features: {
       metrics: raw.features?.metrics ?? true,
       screenshots: {
@@ -231,11 +281,19 @@ export function configEnv(config) {
     REVIEWERS: config.reviewers.join(','),
     // Who is asked to review agent PRs. GitHub adds code owners of touched paths itself.
     OWNERS: config.owners.join(','),
+    AGENT_RUNNER: config.agent.runner,
+    AGENT_LOGIN: config.agent.login,
+    ...Object.fromEntries(Object.entries(config.agent.login_settings).map(([key, value]) => [`LOGIN_${key.toUpperCase()}`, value])),
   };
-  const lines = Object.entries(values).map(([name, value]) => {
+  const line = (name, value) => {
     if (/[\r\n]/.test(value)) throw new Error(`Config value for ${name} must be one line`);
-    return `CONFIG_${name}=${value}`;
-  });
+    return `${name}=${value}`;
+  };
+  const lines = [
+    ...Object.entries(values).map(([name, value]) => line(`CONFIG_${name}`, value)),
+    // Provider variables keep their own names, which Claude Code reads. validateConfig allows only known ones.
+    ...Object.entries(config.agent.env).map(([name, value]) => line(name, value)),
+  ];
   return `${lines.join('\n')}\n`;
 }
 

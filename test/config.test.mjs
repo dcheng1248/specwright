@@ -96,6 +96,44 @@ describe('config environment', () => {
   it('refuses a value that would break the env file', () => {
     const config = sampleConfig();
     config.commands.verify = 'npm test\nEVIL=1';
-    expect(() => configEnv(config)).toThrow('Config value for VERIFY must be one line');
+    expect(() => configEnv(config)).toThrow('Config value for CONFIG_VERIFY must be one line');
+  });
+});
+
+describe('agent login', () => {
+  it('defaults to Claude Code with an API key', () => {
+    const config = parseConfig(JSON.stringify(minimal()));
+    expect(config.agent).toMatchObject({ runner: 'claude-code', login: 'api', env: {} });
+    expect(configEnv(config)).toContain('CONFIG_AGENT_LOGIN=api\n');
+  });
+
+  it('requires the settings a cloud login needs', () => {
+    const raw = minimal();
+    raw.agent = { login: 'bedrock' };
+    expect(validateConfig(raw)).toContain('agent.login_settings.role_to_assume is required for login bedrock');
+  });
+
+  it('exports login settings and known provider variables', () => {
+    const raw = minimal();
+    raw.agent = { login: 'bedrock', login_settings: { role_to_assume: 'arn:aws:iam::1:role/r' }, env: { AWS_REGION: 'us-west-2' } };
+    const env = configEnv(parseConfig(JSON.stringify(raw)));
+    expect(env).toContain('CONFIG_LOGIN_ROLE_TO_ASSUME=arn:aws:iam::1:role/r\n');
+    expect(env).toContain('\nAWS_REGION=us-west-2\n');
+  });
+
+  it.each([
+    ['an unknown runner', { runner: 'other-tool' }, 'agent.runner must be one of claude-code'],
+    ['an unknown login', { login: 'password' }, 'agent.login must be one of api, oauth, federation, bedrock, vertex, foundry'],
+    ['an unknown setting', { login_settings: { token: 'x' } }, 'agent.login_settings: unknown setting token'],
+  ])('rejects %s', (_, agent, message) => {
+    const raw = minimal();
+    raw.agent = agent;
+    expect(validateConfig(raw)).toContain(message);
+  });
+
+  it('refuses variables outside the provider list', () => {
+    const raw = minimal();
+    raw.agent = { env: { PATH: '/tmp' } };
+    expect(validateConfig(raw).join('\n')).toContain('agent.env: PATH is not a supported variable');
   });
 });

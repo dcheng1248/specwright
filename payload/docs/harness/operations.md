@@ -41,7 +41,7 @@ When the audit rejects a plan, the planner automatically gets one retry with the
 
 ## Settings
 - `MAX_ACTIVE_ISSUES`: how many issues run at once. Keep it at 1; the rest of the pipeline is designed for one at a time.
-- `CLAUDE_AUTH`: see `auth.md`.
+- How agents sign in: `agent.login` in the config. See `auth.md`.
 
 ## Branches and merging
 Set in `.agent/config.yml`:
