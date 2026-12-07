@@ -1,43 +1,32 @@
 # Pipeline setup
 
-Do these in order.
+The `specwright` Claude Code plugin does all of this for you: run `/specwright:harness-install`. These are the same steps by hand. Below, `<repo>` is `owner/name`.
 
-## 1. Create the GitHub App
-1. Open <https://github.com/settings/apps/new>.
+## 1. Copy the files and configure
+1. Copy everything in the plugin's `payload/` folder into the repo, and create `.agent/harness.lock` with `node <plugin>/scripts/install.mjs --repo .`, which also refuses to overwrite your files.
+2. Run `npm ci --prefix .agent`.
+3. Write `.agent/config.yml` from `.agent/config.example.yml`. Run `node .agent/scripts/check-config.mjs` until it passes.
+4. Run `node .agent/scripts/codeowners.mjs print`, check the result, then `write`.
+5. Merge all of it into the default branch through a PR.
+
+## 2. Create the GitHub App
+1. Open <https://github.com/settings/apps/new> (for an organization, its settings page).
 2. Name it anything unique. Use the repo URL as the homepage. Untick **Webhook > Active**.
 3. Under **Repository permissions**, set these to **Read and write**: Actions, Commit statuses, Contents, Issues, Pull requests. Do not grant Workflows.
-4. Choose **Only on this account**, then create it.
-5. Note the **App ID**. Under **Private keys**, generate a key and keep the downloaded file.
-6. Choose **Install App**, and install it on `agent-harness-test` only.
+4. Create it, note the **App ID**, generate a private key, and install the App on this repo only.
 
-## 2. Add the secrets
+## 3. Add the secrets
 ```
-gh secret set APP_ID --repo dcheng1248/agent-harness-test
-gh secret set APP_PRIVATE_KEY --repo dcheng1248/agent-harness-test < path/to/private-key.pem
-claude setup-token
-gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo dcheng1248/agent-harness-test
+gh secret set APP_ID --repo <repo>
+gh secret set APP_PRIVATE_KEY --repo <repo> < path/to/private-key.pem
 ```
-Delete the local key file afterwards if you don't need it. To use an API key instead, see `auth.md`.
-
-## 3. Merge the bootstrap PR
-Branch protection is not on yet, so this is a normal merge.
+Then the agent login's secret, from `auth.md`. Delete the local key file afterwards.
 
 ## 4. Configure the repo
 ```
-GITHUB_REPOSITORY=dcheng1248/agent-harness-test node .agent/scripts/setup-repo.mjs --app-id <APP_ID>
+GITHUB_REPOSITORY=<repo> node .agent/scripts/setup-repo.mjs --app-id <APP_ID>
 ```
 This reads `.agent/config.yml` and sets labels, variables, the merge method, the `agent-metrics` branch, the target branch and its protection. Add `--protect-default` to also protect the default branch when it differs from the target branch. It is safe to re-run.
 
-## 5. Set up issue intake (required)
-```
-claude plugin install mattpocock-skills@claude-plugins-official
-```
-In Claude Code, on a new branch, run `/setup-matt-pocock-skills`:
-- Tracker: GitHub Issues.
-- Keep `ready-for-agent` as the label for ready work. `/to-tickets` adds it itself.
-- In `docs/agents/issue-tracker.md`, make sure blockers use GitHub's built-in "blocked by" links. Dispatch ignores a "Blocked by" line in issue text.
-
-Commit what it creates and merge it through a normal PR. Since you can't approve your own PR, use the admin merge option.
-
-## 6. Use it
-Run `/grill-me`, then `/to-tickets`. See `operations.md`.
+## 5. Write issues
+Label an issue `ready-for-agent` to queue it. Use GitHub's "blocked by" links for dependencies; a "Blocked by" line in the issue text is ignored. The `mattpocock-skills` plugin's `/grill-me` and `/to-tickets` are one way to write good issues. See `operations.md`.
