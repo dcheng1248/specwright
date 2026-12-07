@@ -16,7 +16,7 @@ From the user's message, get the issue number `N` or the PR number. An agent PR'
 Read-only commands. Run them before suggesting anything.
 - Labels and recent comments on the issue and the PR: `gh issue view` / `gh pr view` with `--json labels,comments`. The App's latest comment usually names the problem and links the run.
 - The PR's bookkeeping comment (`<!-- agent-state: … -->`), for task progress and the plan's risk rating.
-- Recent runs on the branch: `gh run list --branch agent/issue-<N>`. Also check the `agent-review.yml`, `agent-plan.yml` and `agent-implement.yml` runs, which are dispatched against `main` and show the issue in their inputs and logs.
+- Recent runs on the branch: `gh run list --branch agent/issue-<N>`. Also check the `agent-review.yml`, `agent-plan.yml` and `agent-implement.yml` runs, which are dispatched against the default branch and show the issue in their inputs and logs.
 - For a failed run: `gh run view <id> --log-failed`. For a failed agent step, read the final result JSON (`is_error`, `num_turns`, `permission_denials_count`) and any `##[error]` lines.
 - For a decision that didn't happen, read the router run's `Action:` lines, and check `routeEvent` in `.agent/scripts/lib/decide.mjs` for the exact conditions.
 - For the latest CI on the head commit: `gh pr checks <pr>`.
