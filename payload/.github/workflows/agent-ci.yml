@@ -30,8 +30,15 @@ jobs:
         with:
           ref: ${{ github.base_ref }}
           persist-credentials: false
-      - uses: ./.github/actions/agent-setup
-      - run: node .agent/scripts/harness-guard.mjs
+      # The PR that installs the harness has no harness on its base yet, and no agent branch can exist before it.
+      - id: base
+        run: |
+          if [ -f .github/actions/agent-setup/action.yml ]; then echo "harness=true" >> "$GITHUB_OUTPUT"
+          else echo "No harness on ${{ github.base_ref }} yet, so there is nothing to guard."; fi
+      - if: steps.base.outputs.harness == 'true'
+        uses: ./.github/actions/agent-setup
+      - if: steps.base.outputs.harness == 'true'
+        run: node .agent/scripts/harness-guard.mjs
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -46,8 +53,15 @@ jobs:
         with:
           ref: ${{ github.base_ref }}
           persist-credentials: false
-      - uses: ./.github/actions/agent-setup
-      - run: node .agent/scripts/check-core-paths.mjs
+      # The PR that installs the harness has no harness on its base yet, and no agent branch can exist before it.
+      - id: base
+        run: |
+          if [ -f .github/actions/agent-setup/action.yml ]; then echo "harness=true" >> "$GITHUB_OUTPUT"
+          else echo "No harness on ${{ github.base_ref }} yet, so there is nothing to guard."; fi
+      - if: steps.base.outputs.harness == 'true'
+        uses: ./.github/actions/agent-setup
+      - if: steps.base.outputs.harness == 'true'
+        run: node .agent/scripts/check-core-paths.mjs
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
