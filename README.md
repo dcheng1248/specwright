@@ -2,7 +2,7 @@
 
 A spec-driven agent pipeline for GitHub. You write an issue; agents plan it, update the spec, write the code and review it, and you approve at two gates: the plan and the final code.
 
-> **Status: pre-release.** Everything below works in tests; the first real install is in progress. Expect breaking changes before `v0.1.0`.
+> **Status: early (0.1.x).** It runs on real repos, but expect breaking changes between versions. `CHANGELOG.md` lists them, and `/specwright:harness-upgrade` walks you through each one.
 
 ## How it works
 - **Spec:** architecture docs describe structure; each module's use case file describes behaviour, with IDs that tests reference.
