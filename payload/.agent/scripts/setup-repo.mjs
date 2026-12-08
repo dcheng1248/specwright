@@ -1,7 +1,8 @@
 // Safe to re-run. Usage: GITHUB_REPOSITORY=owner/repo node .agent/scripts/setup-repo.mjs --app-id <id> [--protect-default]
 // Reviewers and owners come from .agent/config.yml, not from repo variables.
+import { folderBranchProblem, ISSUE_BRANCH_FOLDER } from './lib/branches.mjs';
 import { loadConfig } from './lib/config.mjs';
-import { api, gh, repo } from './lib/github.mjs';
+import { api, apiList, gh, repo } from './lib/github.mjs';
 import { METRICS_BRANCH, ensureBranch } from './lib/store.mjs';
 
 const option = (name) => {
@@ -11,6 +12,14 @@ const option = (name) => {
   return value;
 };
 const appId = Number(option('app-id'));
+
+// Checks that change nothing come first, so a problem stops the setup before it creates or protects anything.
+// A branch named `agent` blocks every issue branch, agent/issue-<N>, whichever branch the config targets.
+if (apiList(`git/matching-refs/heads/${ISSUE_BRANCH_FOLDER}`).some((ref) => ref.ref === `refs/heads/${ISSUE_BRANCH_FOLDER}`)) {
+  console.error(folderBranchProblem());
+  process.exit(1);
+}
+const config = loadConfig();
 
 const LABELS = {
   'ready-for-agent': ['0e8a16', 'Queued for the pipeline'],
@@ -51,7 +60,6 @@ for (const name of ['AGENT_REVIEWERS', 'CLAUDE_AUTH']) {
   }
 }
 
-const config = loadConfig();
 const target = config.target_branch;
 const defaultBranch = api(`/repos/${repo()}`).default_branch;
 

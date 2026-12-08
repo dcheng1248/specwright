@@ -4,6 +4,7 @@
 version: 1
 
 # The branch agent PRs merge into. The pipeline also reads its own files from here.
+# Not `agent` or `agent/...`: issue branches are agent/issue-<N>. For a separate branch, agent-main works.
 target_branch: main
 
 merge:

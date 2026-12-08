@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { applyActions } from './lib/actions.mjs';
+import { issueBranch } from './lib/branches.mjs';
 import { issueFromBranch, parseReviewers, routeEvent } from './lib/decide.mjs';
 import { api, apiList, getState, labelNames, prForBranch } from './lib/github.mjs';
 
@@ -51,7 +52,7 @@ switch (process.env.GITHUB_EVENT_NAME) {
       issue: { labels },
       reviewers,
     });
-    const pr = actions.length ? prForBranch(`agent/issue-${issue.number}`) : null;
+    const pr = actions.length ? prForBranch(issueBranch(issue.number)) : null;
     applyActions(actions, { issue: issue.number, pr: pr?.number, labels });
     break;
   }

@@ -4,11 +4,14 @@
 // Needs ISSUE, HARNESS, CONFIG_TARGET_BRANCH and DEFAULT_BRANCH; reads CONFIG_PLANS.
 import { appendFileSync, lstatSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { folderBranchProblem, ISSUE_BRANCH_FOLDER, issueBranch } from './lib/branches.mjs';
 import { git } from './lib/github.mjs';
 import { otherPlanIssues, PLANS_DIR, removalMessage } from './lib/plans.mjs';
 import { DEPENDENCY_LINK as LINK } from './lib/rules.mjs';
 
 const { ISSUE: issue, HARNESS: harness, CONFIG_TARGET_BRANCH: targetBranch, DEFAULT_BRANCH: defaultBranch } = process.env;
+// Where gather-context and the screenshot scripts write. Never part of the branch.
+const RUN_DIR = '.agent-run';
 // The harness paths an agent branch may not change. Plans are the agent's own output, and the link is made by this script.
 const HARNESS_PATHS = ['.github', '.claude', 'CLAUDE.md', 'AGENTS.md', '.agent', ':(exclude).agent/plans', `:(exclude)${LINK}`];
 
@@ -30,7 +33,9 @@ const list = (files) => files.map((file) => `  ${file}`).join('\n');
 
 const target = `origin/${targetBranch}`;
 const base = `origin/${defaultBranch}`;
-const branch = `agent/issue-${issue}`;
+const branch = issueBranch(issue);
+// GitHub can't create the issue branch next to this one, so the push at the end of the run would fail.
+if (exists(`refs/remotes/origin/${ISSUE_BRANCH_FOLDER}`)) fail(folderBranchProblem());
 if (!exists(target)) fail(`The target branch ${targetBranch} in .agent/config.yml does not exist.`);
 
 git(['switch', '-c', branch, exists(`origin/${branch}`) ? `origin/${branch}` : target]);
@@ -41,7 +46,12 @@ try {
   fail(`Merging ${targetBranch} into ${branch} failed, usually from a conflict. Merge it locally, resolve, push, then retry.\n${error.stdout ?? ''}`);
 }
 
-// Ignore the link in this checkout whatever the branch's .gitignore says, so `git add -A` never commits it.
+// Ignore these in this checkout whatever the branch's .gitignore says, so `git add -A` never commits them: the link,
+// and the run's own files.
+const IGNORED = [
+  { path: LINK, message: `chore: stop tracking the ${LINK} link` },
+  { path: RUN_DIR, message: `chore: stop tracking ${RUN_DIR}/` },
+];
 const exclude = resolve(git(['rev-parse', '--git-path', 'info/exclude']));
 let excluded = '';
 try {
@@ -49,12 +59,16 @@ try {
 } catch {
   // No exclude file yet.
 }
-if (!excluded.split('\n').includes(`/${LINK}`)) appendFileSync(exclude, `${excluded && !excluded.endsWith('\n') ? '\n' : ''}/${LINK}\n`);
+const missing = IGNORED.map(({ path }) => `/${path}`).filter((line) => !excluded.split('\n').includes(line));
+if (missing.length > 0) appendFileSync(exclude, `${excluded && !excluded.endsWith('\n') ? '\n' : ''}${missing.join('\n')}\n`);
 
-// Versions up to 0.1.2 committed the link. Untrack it, so the branch recovers without a manual fix.
-if (git(['ls-files', '--', LINK])) {
-  git(['rm', '-r', '--cached', '--quiet', '--', LINK]);
-  git(['commit', '--quiet', '-m', `chore: stop tracking the ${LINK} link`]);
+// Versions up to 0.1.2 committed the link, and up to 0.1.7 the run folder. Untrack them, so the branch recovers
+// without a manual fix.
+for (const { path, message } of IGNORED) {
+  if (git(['ls-files', '--', path])) {
+    git(['rm', '-r', '--cached', '--quiet', '--', path]);
+    git(['commit', '--quiet', '-m', message]);
+  }
 }
 
 if (targetBranch !== defaultBranch) {
