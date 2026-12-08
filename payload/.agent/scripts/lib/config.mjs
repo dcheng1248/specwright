@@ -36,6 +36,17 @@ const AGENT_ENV = [
 const MODULE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 const MODULE_CODE = /^[A-Z][A-Z0-9]*$/;
 
+/** Seconds take-screenshots waits for features.screenshots.backend to accept connections. */
+export const DEFAULT_BACKEND_TIMEOUT = 60;
+
+/** Parses `host:port` (an IPv6 host goes in brackets: `[::1]:8081`). Null when it is not one. */
+export function parseAddress(text) {
+  const match = typeof text === 'string' ? /^(?:\[([0-9a-fA-F:.]+)\]|([A-Za-z0-9.-]+)):(\d{1,5})$/.exec(text) : null;
+  const port = Number(match?.[3]);
+  if (!match || port < 1 || port > 65535) return null;
+  return { host: match[1] ?? match[2], port };
+}
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isStringList = (value) => Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0);
 
@@ -170,6 +181,22 @@ export function validateConfig(raw) {
     need(typeof screenshots.scenarios === 'string', 'features.screenshots.scenarios must be a path');
     need(isStringList(screenshots.ui_paths), 'features.screenshots.ui_paths must be a list of globs');
     need(typeof raw.commands?.build === 'string', 'commands.build is required when screenshots are enabled');
+    const { backend, backend_ready: ready, backend_timeout: timeout, entry } = screenshots;
+    if (backend !== undefined) {
+      need(typeof backend === 'string' && backend.trim().length > 0, 'features.screenshots.backend must be a command');
+      need(ready !== undefined, 'features.screenshots.backend_ready is required when backend is set');
+    } else {
+      need(ready === undefined && timeout === undefined, 'features.screenshots.backend_ready and backend_timeout need backend');
+    }
+    need(ready === undefined || parseAddress(ready) !== null, 'features.screenshots.backend_ready must be host:port, e.g. localhost:8081');
+    need(
+      timeout === undefined || (typeof timeout === 'number' && Number.isFinite(timeout) && timeout > 0),
+      'features.screenshots.backend_timeout must be a positive number of seconds',
+    );
+    need(
+      entry === undefined || (typeof entry === 'string' && !/^[a-z][a-z0-9+.-]*:|^\/\/|\s/i.test(entry)),
+      'features.screenshots.entry must be a path on the served app, e.g. diagram.html',
+    );
   }
   return errors;
 }
@@ -241,6 +268,10 @@ export function normalizeConfig(raw) {
         scenarios: screenshots.scenarios ?? '',
         ui_paths: screenshots.ui_paths ?? [],
         setup: screenshots.setup ?? '',
+        backend: screenshots.backend ?? '',
+        backend_ready: screenshots.backend_ready ?? '',
+        backend_timeout: screenshots.backend_timeout ?? DEFAULT_BACKEND_TIMEOUT,
+        entry: screenshots.entry ?? '/',
       },
     },
   };

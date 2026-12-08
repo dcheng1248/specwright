@@ -1,7 +1,11 @@
 // Pure helpers for UI screenshots.
+import { matchesAny } from './rules.mjs';
 
-export const UI_PATHS = /^packages\/(web|content)\//;
-export const changesUi = (files) => files.some((file) => UI_PATHS.test(file));
+/** Whether a PR's files touch the UI, by the config's features.screenshots.ui_paths globs. */
+export const changesUi = (files, uiPaths) => files.some((file) => matchesAny(file, uiPaths));
+
+/** Whether agent review should take screenshots: they are enabled and the PR touches the UI. */
+export const needsScreenshots = ({ enabled, ui_paths: uiPaths }, files) => enabled && changesUi(files, uiPaths);
 
 const NAME = /^[a-z0-9-]+$/;
 const SELECTOR = /^[#.\w\-\[\]="' :>]+$/;

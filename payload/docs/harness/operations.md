@@ -72,6 +72,12 @@ Screenshots are optional: turn them on under `features.screenshots` in `.agent/c
 
 Randomness and time are fixed while photographing, so an unchanged screen looks identical on both sides. The images are stored on the public `agent-screenshots` branch.
 
+Each screen starts at `/` unless `entry` names another page, such as `diagram.html` or `diagram.html?file=a`.
+
+If the UI needs a server, set `backend` to the command that starts it in the foreground, and `backend_ready` to the `host:port` it listens on. For each side, first the PR and then the target branch, agent review runs `backend` from that side's checkout, waits until `backend_ready` accepts a TCP connection, takes the screenshots, and then stops the command and every process it started, also when a capture fails, so the target branch's backend can use the same port. Readiness is an open port rather than an HTTP check so that servers without a health URL, such as websocket-only servers, work too. If a screen needs more than that, make its first step a `waitFor` on something the server's data fills in.
+
+`backend_timeout` is how many seconds to wait for the port, 60 by default. If the backend exits first, is not ready in time, or the port is already taken, every screen of that side is marked failed with the backend's last 20 lines of output. On the PR's side, the PR comment shows them. On the target branch's side, the PR's screens are shown as new, as for any screen the target branch couldn't photograph. The backend's full output is in the agent review run log. Build what the backend needs, such as a server jar, in `commands.build`, and install its runtime, such as Java, in `setup`.
+
 ## Enforced method
 The implementer must use a fresh helper agent for each task, and a reviewer helper. The code reviewer must use two parallel helpers, one for standards and one for spec. A script counts helpers after each run. If there are too few, the result is not accepted and the PR gets `needs-human`. To retry, request changes on the PR.
 

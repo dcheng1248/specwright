@@ -2,6 +2,21 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.6
+
+### Config changes
+New optional keys under `features.screenshots`, for UIs that aren't a static site opened at `/`. Without them, screenshots work as before.
+- `entry`: the page to open instead of `/`, which may include a query string, such as `diagram.html?file=a`. Default `/`.
+- `backend`: a command that starts the server the UI needs, in the foreground, such as `java -jar server/target/server.jar -p 8081`. For each side, the PR and then the target branch, it runs from that side's checkout before the screenshots and is stopped, with every process it started, afterwards.
+- `backend_ready`: required with `backend`. The `host:port` the backend listens on, such as `localhost:8081`. The screenshots start once it accepts a TCP connection.
+- `backend_timeout`: seconds to wait for `backend_ready`. Default 60. If the backend exits early or isn't ready in time, every screen of that side fails with the backend's last lines of output.
+
+### Changes
+- `/specwright:harness-configure` now offers screenshots for a UI that needs a server or opens on a page other than `/`, and asks for `backend`, `backend_ready` and `entry`.
+
+### Fixes
+- Screenshots are now taken only for PRs that change a path in `features.screenshots.ui_paths`. The check ignored the config and used `packages/web/` and `packages/content/`, so a repo whose UI lives elsewhere never got screenshots, and a repo with screenshots turned off still got them whenever a PR touched `packages/web/`. With `enabled: false`, agent review now never takes screenshots. If your `ui_paths` doesn't list every folder your UI lives in, add them.
+
 ## 0.1.5
 
 ### Changes
