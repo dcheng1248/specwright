@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 // Each test runs several real scripts.
@@ -274,6 +275,70 @@ describe('sample: preparing an agent branch', () => {
     const result = prepare(checkout().dir, 5, 'missing');
     expect(result.code).toBe(1);
     expect(result.out).toContain('The target branch missing in .agent/config.yml does not exist.');
+  });
+
+  it('ignores .agent-run/, and untracks it when an earlier run committed it', () => {
+    pushBranch(6, (git, dir) => {
+      mkdirSync(join(dir, '.agent-run'));
+      writeFileSync(join(dir, '.agent-run/context.md'), '# Context\n');
+      git('add', '.agent-run');
+    });
+    const { dir, git } = checkout();
+    const result = prepare(dir, 6);
+    expect(result.code, result.out).toBe(0);
+    expect(git('ls-files', '--', '.agent-run')).toBe('');
+    expect(git('log', '-1', '--format=%s')).toBe('chore: stop tracking .agent-run/');
+
+    // What a run writes there next is never committed by `git add -A`.
+    mkdirSync(join(dir, '.agent-run/screenshots/after'), { recursive: true });
+    writeFileSync(join(dir, '.agent-run/context.md'), '# New context\n');
+    writeFileSync(join(dir, '.agent-run/screenshots/after/home.png'), 'png');
+    agentCommits(git, dir, 6);
+    expect(git('show', '--name-only', '--format=', 'HEAD')).toBe('.agent/plans/issue-6/brief.md');
+    expect(git('ls-files', '--', '.agent-run')).toBe('');
+  });
+
+  describe('a branch named agent', () => {
+    // Its own origin: a branch named agent can't sit next to the agent/issue-<N> branches of the other tests.
+    const blocked = mkdtempSync(join(tmpdir(), 'specwright-blocked-'));
+    temps.push(blocked);
+    execFileSync('git', ['clone', '-q', '--bare', start, blocked], { stdio: 'pipe' });
+    execFileSync('git', ['branch', 'agent', 'main'], { cwd: blocked, stdio: 'pipe' });
+    const clone = () => {
+      const dir = mkdtempSync(join(tmpdir(), 'specwright-run-'));
+      temps.push(dir);
+      execFileSync('git', ['clone', '-q', blocked, dir], { stdio: 'pipe' });
+      return dir;
+    };
+
+    it('stops prepare branch with the fix', () => {
+      const dir = clone();
+      const result = prepare(dir, 1);
+      expect(result.code).toBe(1);
+      expect(result.out).toContain('The repo has a branch named agent.');
+      expect(result.out).toContain('rename it (for example to agent-main)');
+      expect(execFileSync('git', ['branch', '--show-current'], { cwd: dir, encoding: 'utf8' }).trim()).toBe('main');
+    });
+
+    it('fails a push with git\'s reason and a hint, without the token', () => {
+      const token = 'ghs_s3cretT0ken';
+      const github = pathToFileURL(join(ROOT, 'payload/.agent/scripts/lib/github.mjs')).href;
+      const script = `import { pushBranch } from '${github}';\ntry { pushBranch('agent/issue-1'); } catch (error) { console.log(error.message); }`;
+      // Sends the push meant for GitHub to the local origin instead.
+      const env = {
+        ...process.env,
+        GH_TOKEN: token,
+        GITHUB_REPOSITORY: 'o/r',
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: `url.${blocked.replaceAll('\\', '/')}.insteadOf`,
+        GIT_CONFIG_VALUE_0: `https://x-access-token:${token}@github.com/o/r.git`,
+      };
+      const out = execFileSync('node', ['--input-type=module', '-e', script], { cwd: clone(), env, encoding: 'utf8' });
+      expect(out).toContain('Could not push agent/issue-1.');
+      expect(out).toContain('Hint: A branch name blocks the issue branch, usually a branch named agent.');
+      expect(out).toMatch(/'refs\/heads\/agent' exists; cannot create 'refs\/heads\/agent\/issue-1'/);
+      expect(out).not.toContain(token);
+    });
   });
 
   describe('plans of merged issues', () => {

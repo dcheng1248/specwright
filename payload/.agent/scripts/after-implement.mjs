@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { runUrl } from './lib/actions.mjs';
+import { issueBranch } from './lib/branches.mjs';
 import { checkHelpers, countTasks, requiredImplementHelpers } from './lib/enforce.mjs';
 import { addLabels, api, comment, getState, git, labelNames, pushBranch, setStage, updateState } from './lib/github.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
@@ -7,7 +8,7 @@ import { removedPlanIssues, removedPlansNote, withRemovedPlansNote } from './lib
 import { reviewedThrough, taskReviews } from './lib/progress.mjs';
 
 const { ISSUE: issue, PR: pr, MODE: mode, BASE_SHA: base, IMPLEMENT_OUTPUT: raw, EXECUTION_FILE: executionFile } = process.env;
-const branch = `agent/issue-${issue}`;
+const branch = issueBranch(issue);
 let result = null;
 try {
   result = JSON.parse(raw);

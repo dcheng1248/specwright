@@ -16,10 +16,7 @@ export const parseReviewers = (value = '') =>
 
 const isReviewer = (actor, reviewers) => reviewers.includes(String(actor).toLowerCase());
 
-export const issueFromBranch = (ref = '') => {
-  const match = /^agent\/issue-(\d+)$/.exec(ref);
-  return match ? Number(match[1]) : null;
-};
+export { issueFromBranch } from './branches.mjs';
 
 export const stageOf = (labels) => labels.find((label) => STAGES.includes(label)) ?? null;
 

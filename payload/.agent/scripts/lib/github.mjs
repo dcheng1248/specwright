@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { ISSUE_BRANCH_FOLDER, ISSUE_BRANCH_PREFIX } from './branches.mjs';
 import { STAGES } from './decide.mjs';
 
 export const repo = () => {
@@ -87,13 +88,51 @@ export function bumpState(number, field) {
   return updateState(number, { [field]: (state[field] ?? 0) + 1 });
 }
 
+/** Hides the token in text from git: the value itself and any credentials in a URL. */
+export function maskToken(text, token) {
+  let masked = String(text ?? '').replace(/x-access-token:[^@\s'"]*@/g, 'x-access-token:***@');
+  if (token) masked = masked.replaceAll(token, '***');
+  return masked;
+}
+
+/** Known causes of a failed push, by what git prints. The first match wins. */
+const PUSH_HINTS = [
+  [
+    /cannot lock ref|exists; cannot create/i,
+    `A branch name blocks the issue branch, usually a branch named ${ISSUE_BRANCH_FOLDER}. Rename or delete it; see "Could not push ${ISSUE_BRANCH_PREFIX}<N>" in docs/harness/troubleshooting.md.`,
+  ],
+  [
+    /without [`']?workflows?[`']? permission/i,
+    'The push changes .github/workflows/, which needs the GitHub App\'s Workflows (read and write) permission.',
+  ],
+  [
+    /push protection|GH009|secret scanning|cannot contain secrets/i,
+    'Push protection found a secret in the commits. Remove it from the branch\'s history, or bypass the block in GitHub if it is not a secret.',
+  ],
+  [
+    /protected branch|GH006|GH013|repository rule violations/i,
+    'A branch protection rule or ruleset blocks this push. Exclude the issue branches from it.',
+  ],
+  [
+    /GH001|large files detected|exceeds GitHub's file size limit/i,
+    'A commit adds a file over GitHub\'s 100 MB limit. Remove it from the branch\'s history, or track it with Git LFS.',
+  ],
+];
+
+/** The error for a failed push of `branch`: git's output with the token masked, and a hint for a known cause. */
+export function pushError(branch, output, token) {
+  const text = maskToken(output, token).trim();
+  const hint = PUSH_HINTS.find(([pattern]) => pattern.test(text))?.[1];
+  return new Error([`Could not push ${branch}.`, hint && `Hint: ${hint}`, text && `git said:\n${text}`].filter(Boolean).join('\n'));
+}
+
 export function pushBranch(branch, commit = 'HEAD') {
   const token = process.env.GH_TOKEN;
   const remote = `https://x-access-token:${token}@github.com/${repo()}.git`;
   try {
     execFileSync('git', ['push', remote, `${commit}:refs/heads/${branch}`], { stdio: 'pipe' });
-  } catch {
-    throw new Error(`Could not push ${branch}`);
+  } catch (error) {
+    throw pushError(branch, `${error.stderr ?? ''}${error.stdout ?? ''}` || error.message, token);
   }
 }
 

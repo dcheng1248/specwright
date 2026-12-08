@@ -2,6 +2,16 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.8
+
+### Config changes
+- `target_branch` can no longer be `agent` or start with `agent/`. Issue branches are named `agent/issue-<N>`, and git stores branches as paths, so with a branch named `agent` on GitHub every push of an issue branch failed with only "Could not push agent/issue-<N>". `check-config.mjs` now rejects such a name and suggests `agent-main`. If your target branch is `agent`, rename it (for example `gh api -X POST repos/<owner>/<repo>/branches/agent/rename -f new_name=agent-main`), set `target_branch` to the new name, make sure no branch named `agent` remains, and re-run `setup-repo.mjs`.
+
+### Fixes
+- A branch named `agent` is caught before it costs a run: `setup-repo.mjs` stops before creating or protecting anything, and prepare branch stops with the fix, whichever branch the config targets.
+- A failed push now says why: the error includes git's output, with the token masked, and a one-line hint for a branch name conflict, a missing `workflows` permission, a protected branch or ruleset, push protection, or a file over 100 MB. `docs/harness/troubleshooting.md` has a row for each.
+- `.agent-run/`, where a run writes its context and screenshots, is no longer committed to the agent branch. Prepare branch ignores it in the checkout, and untracks it on a branch where an earlier run committed it.
+
 ## 0.1.7
 
 ### Config changes

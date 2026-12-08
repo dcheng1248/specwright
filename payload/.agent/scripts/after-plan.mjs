@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { askForReview, runUrl } from './lib/actions.mjs';
 import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, ownersFromEnv, setStage, updateState } from './lib/github.mjs';
 import { auditFeedback } from './lib/audit.mjs';
+import { issueBranch } from './lib/branches.mjs';
 import { failureHint, planFailureStage } from './lib/decide.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { loadConfig } from './lib/config.mjs';
@@ -18,7 +19,7 @@ const parse = (text) => {
 };
 const output = (name, value) => appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 const plan = parse(planJson);
-const branch = `agent/issue-${issue}`;
+const branch = issueBranch(issue);
 const planDir = `.agent/plans/issue-${issue}`;
 
 function needsHuman(message) {

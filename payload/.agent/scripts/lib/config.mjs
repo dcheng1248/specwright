@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { collidesWithIssueBranches, targetBranchProblem } from './branches.mjs';
 
 export const CONFIG_VERSION = 1;
 export const AGENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -74,6 +75,9 @@ export function validateConfig(raw) {
 
   need(raw.version === CONFIG_VERSION, `version must be ${CONFIG_VERSION}`);
   need(typeof raw.target_branch === 'string' && raw.target_branch.length > 0, 'target_branch must be a branch name');
+  if (typeof raw.target_branch === 'string' && collidesWithIssueBranches(raw.target_branch)) {
+    errors.push(targetBranchProblem(raw.target_branch));
+  }
 
   if (raw.merge !== undefined) {
     need(isObject(raw.merge), 'merge must be a mapping');
