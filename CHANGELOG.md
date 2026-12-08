@@ -2,6 +2,11 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.5
+
+### Changes
+- Agent CI's time limit can be raised: set the repo variable `AGENT_CI_TIMEOUT_MINUTES` to a whole number of minutes, for example with `gh variable set AGENT_CI_TIMEOUT_MINUTES --body 30`. Unset, the `agent-verify` job keeps its 15-minute limit, so nothing changes unless you set it.
+
 ## 0.1.4
 
 ### Fixes
