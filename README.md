@@ -35,5 +35,16 @@ The install copies the pipeline into your repo, writes `.agent/config.yml` with 
 
 Requirements: a GitHub repo, the `gh` CLI, Node 20 or later, and an Anthropic API key or another Claude Code login (see `payload/docs/harness/auth.md`). Your project can be in any language.
 
+## Releasing
+Every change to `payload/` is a new version, so installed repos can upgrade to it:
+1. In the PR, bump `version` in `.claude-plugin/plugin.json` and add a section for it at the top of `CHANGELOG.md`. Put config changes and breaking changes under their own headings, because `/specwright:harness-upgrade` reads them.
+2. Merge the PR.
+3. Tag the merge commit on `main` and push the tag:
+   ```
+   git tag -a v0.1.5 <merge commit> -m "specwright 0.1.5"
+   git push origin v0.1.5
+   ```
+   `/specwright:harness-upgrade` clones the tag of the version a repo has installed, to merge the repo's own edits into the new version. Without the tag, the upgrade can't merge them and leaves every edited file for the owner to compare by hand.
+
 ## License
 MIT. Some skills are adapted from MIT-licensed projects; see `payload/.agent/licenses/THIRD_PARTY.md`.
