@@ -1,9 +1,11 @@
 // Switches to agent/issue-<N> based on the config's target branch, merges the target branch in, checks that the
-// branch's harness matches the default branch's, and links the harness's dependencies into .agent/node_modules.
-// Runs from the copy in $HARNESS, so a branch cannot change it. Needs ISSUE, HARNESS, CONFIG_TARGET_BRANCH and DEFAULT_BRANCH.
+// branch's harness matches the default branch's, removes merged issues' plans if the config says so, and links the
+// harness's dependencies into .agent/node_modules. Runs from the copy in $HARNESS, so a branch cannot change it.
+// Needs ISSUE, HARNESS, CONFIG_TARGET_BRANCH and DEFAULT_BRANCH; reads CONFIG_PLANS.
 import { appendFileSync, lstatSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { git } from './lib/github.mjs';
+import { otherPlanIssues, PLANS_DIR, removalMessage } from './lib/plans.mjs';
 import { DEPENDENCY_LINK as LINK } from './lib/rules.mjs';
 
 const { ISSUE: issue, HARNESS: harness, CONFIG_TARGET_BRANCH: targetBranch, DEFAULT_BRANCH: defaultBranch } = process.env;
@@ -71,6 +73,19 @@ if (changed.length > 0) {
       `Agent branches may not change the harness. Remove these changes from ${branch} ` +
       `(for example \`git checkout ${base} -- <path>\`, or \`git rm\` for a file ${defaultBranch} does not have), push, then retry.`,
   );
+}
+
+// With `plans: remove_merged`, remove every other issue's plan. Plans reach the target branch only through a merged PR,
+// so those issues are done, and the removal lands in the target branch with this PR. Plans this branch already removed
+// are gone from HEAD, and the target branch never changes a merged plan, so a merge does not bring them back.
+if (process.env.CONFIG_PLANS === 'remove_merged') {
+  const folders = git(['ls-tree', '-d', '--name-only', 'HEAD', '--', `${PLANS_DIR}/`]).split('\n').filter(Boolean);
+  const stale = otherPlanIssues(folders, issue);
+  if (stale.length > 0) {
+    git(['rm', '-r', '--quiet', '--', ...stale.map((number) => `${PLANS_DIR}/issue-${number}`)]);
+    git(['commit', '--quiet', '-m', removalMessage(stale)]);
+    console.log(`Removed the plans of merged issues: ${stale.map((number) => `#${number}`).join(', ')}.`);
+  }
 }
 
 // Lets agents run the harness checks, such as check-ids, in the working tree.

@@ -10,6 +10,11 @@ merge:
   mode: auto        # auto: your final approval merges. manual: you merge yourself.
   method: squash    # squash, merge or rebase
 
+# What happens to an issue's plan (.agent/plans/issue-<N>/) once its PR merges into target_branch.
+# keep: it stays there. remove_merged: the next issue's branch deletes every other issue's plan in
+# its own commit, so the deletion reaches target_branch with that PR. The latest plan stays until then.
+plans: keep
+
 commands:
   setup: npm ci                 # installs the project's dependencies; optional
   verify: npm run verify        # must pass on every agent PR

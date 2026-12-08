@@ -41,6 +41,14 @@ describe('config', () => {
     expect(parseConfig(JSON.stringify(raw)).reviewers).toEqual(['alice', 'bob', 'carol']);
   });
 
+  it('keeps merged plans unless plans is remove_merged', () => {
+    expect(parseConfig(JSON.stringify(minimal())).plans).toBe('keep');
+    for (const plans of ['keep', 'remove_merged']) {
+      expect(validateConfig({ ...minimal(), plans })).toEqual([]);
+      expect(parseConfig(JSON.stringify({ ...minimal(), plans })).plans).toBe(plans);
+    }
+  });
+
   it('accepts a screenshot backend and entry page, and fills in their defaults', () => {
     const raw = minimal();
     withShots(raw, {});
@@ -57,6 +65,8 @@ describe('config', () => {
     ['an ID pattern without a module', (raw) => (raw.spec.id_pattern = 'REQ-{NNN}'), 'spec.id_pattern must contain {MODULE} and {NNN}'],
     ['a team as owner', (raw) => (raw.owners = ['org/team']), 'owners: org/team is not a GitHub login (teams are not supported)'],
     ['an unknown dependency', (raw) => (raw.modules[0].depends_on = ['nope']), 'module app: depends_on names an unknown module nope'],
+    ['an unknown plans mode', (raw) => (raw.plans = 'delete'), 'plans must be one of keep, remove_merged'],
+    ['plans as a flag', (raw) => (raw.plans = true), 'plans must be one of keep, remove_merged'],
     ['a bad merge method', (raw) => (raw.merge = { method: 'fast-forward' }), 'merge.method must be one of squash, merge, rebase'],
     ['an unknown model role', (raw) => (raw.models = { coder: 'opus' }), 'models: unknown role coder. Roles are planner, auditor, implementer, reviewer'],
     ['screenshots without a build', (raw) => (raw.features = { screenshots: { enabled: true, dist: 'd', scenarios: 's', ui_paths: ['u'] } }), 'commands.build is required when screenshots are enabled'],
@@ -119,6 +129,7 @@ describe('config environment', () => {
     expect(env).toContain('CONFIG_MODEL_PLANNER=opus\n');
     expect(env).toContain('CONFIG_MODEL_IMPLEMENTER=\n');
     expect(env).toContain('CONFIG_SCREENSHOTS=true\n');
+    expect(env).toContain('CONFIG_PLANS=keep\n');
   });
 
   it('refuses a value that would break the env file', () => {

@@ -52,6 +52,8 @@ Set in `.agent/config.yml`:
 - **`merge.mode`**: `auto` turns on auto-merge when you approve the final code. `manual` only comments that the PR is ready, and you merge it.
 - **`merge.method`**: `squash`, `merge` or `rebase`.
 
+- **`plans`**: what happens to `.agent/plans/issue-<N>/` after the PR merges. The plan is on the issue branch for the whole issue, and the squash merge carries it into the target branch. `keep` (the default) leaves it there for good. `remove_merged` has every agent branch delete the plans of other issues in its own `chore: remove the plans of merged issues …` commit, so they leave the target branch when that PR merges. Plans reach the target branch only through merged PRs, so any other issue's plan there is done; the lasting record is the use case and architecture docs and the merged PR. The latest merged plan stays until the next issue starts. The PR description says in one line which plans the branch deletes, and the guards, risk rating and agent review ignore those deletions.
+
 `setup-repo.mjs` creates the target branch from the default branch if it is missing and protects it. With `--protect-default` it also protects the default branch: PRs only, with an approval.
 
 ## Owners and reviewers

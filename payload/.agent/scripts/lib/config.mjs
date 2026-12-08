@@ -12,6 +12,8 @@ const ROLES = ['planner', 'auditor', 'implementer', 'reviewer'];
 const MERGE_MODES = ['auto', 'manual'];
 const MERGE_METHODS = ['squash', 'merge', 'rebase'];
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+/** What happens to merged issues' plans: kept on the target branch, or removed by the next issue branch. */
+export const PLAN_MODES = ['keep', 'remove_merged'];
 /** Agent tools with an adapter in .github/actions/agent-run. */
 const RUNNERS = ['claude-code'];
 /** How the agent signs in, with the non-secret settings each needs. Secrets stay in GitHub secrets. */
@@ -80,6 +82,8 @@ export function validateConfig(raw) {
       need(raw.merge.method === undefined || MERGE_METHODS.includes(raw.merge.method), `merge.method must be one of ${MERGE_METHODS.join(', ')}`);
     }
   }
+
+  need(raw.plans === undefined || PLAN_MODES.includes(raw.plans), `plans must be one of ${PLAN_MODES.join(', ')}`);
 
   need(isObject(raw.commands) && typeof raw.commands.verify === 'string' && raw.commands.verify.length > 0, 'commands.verify is required');
   if (isObject(raw.commands)) {
@@ -239,6 +243,7 @@ export function normalizeConfig(raw) {
     version: raw.version,
     target_branch: raw.target_branch,
     merge: { mode: raw.merge?.mode ?? 'auto', method: raw.merge?.method ?? 'squash' },
+    plans: raw.plans ?? 'keep',
     commands: { setup: raw.commands.setup ?? '', verify: raw.commands.verify, build: raw.commands.build ?? '' },
     spec: {
       architecture: raw.spec.architecture,
@@ -298,6 +303,7 @@ export function configEnv(config) {
     TARGET_BRANCH: config.target_branch,
     MERGE_MODE: config.merge.mode,
     MERGE_METHOD: config.merge.method,
+    PLANS: config.plans,
     SETUP: config.commands.setup,
     VERIFY: config.commands.verify,
     BUILD: config.commands.build,

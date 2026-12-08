@@ -7,6 +7,8 @@ description: Check that an agent branch matches the architecture docs, use case 
 
 Change nothing and post nothing. The target branch is `target_branch` in `.agent/config.yml`; below, `<target>` stands for it. Compare `git diff origin/<target>...HEAD` with the docs, and report each problem as a finding with axis `docs` or `project`. `.agent/config.yml` names the docs: the root architecture doc, each module's architecture and use case files, the use case ID pattern, the screenshot settings and the rule files.
 
+Ignore deleted `.agent/plans/issue-<M>/` folders of other issues: the pipeline removes merged issues' plans itself (`plans: remove_merged`).
+
 Report `important` or higher if:
 1. Code behaves differently from the architecture docs or a module's use case file, or a module depends on a module outside its `depends_on` in the config.
 2. Data flow or class diagrams no longer match the code.

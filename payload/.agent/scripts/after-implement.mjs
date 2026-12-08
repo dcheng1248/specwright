@@ -3,6 +3,7 @@ import { runUrl } from './lib/actions.mjs';
 import { checkHelpers, countTasks, requiredImplementHelpers } from './lib/enforce.mjs';
 import { addLabels, api, comment, getState, git, labelNames, pushBranch, setStage, updateState } from './lib/github.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
+import { removedPlanIssues, removedPlansNote, withRemovedPlansNote } from './lib/plans.mjs';
 import { reviewedThrough, taskReviews } from './lib/progress.mjs';
 
 const { ISSUE: issue, PR: pr, MODE: mode, BASE_SHA: base, IMPLEMENT_OUTPUT: raw, EXECUTION_FILE: executionFile } = process.env;
@@ -47,7 +48,20 @@ function saveReviewedTasks() {
   const shortfall = checkHelpers(helpers, found.task - tasksBefore + 1, 'implement');
   if (shortfall) return { reason: shortfall };
   pushBranch(branch, sha);
+  noteRemovedPlans(sha);
   return { task: found.task, sha };
+}
+
+/** Keeps the PR description's line about removed plans in step with what was pushed. */
+function noteRemovedPlans(commit) {
+  try {
+    const { body } = api(`pulls/${pr}`);
+    const updated = withRemovedPlansNote(body, removedPlansNote(removedPlanIssues(issue, commit)));
+    if (updated !== (body ?? '')) api(`pulls/${pr}`, { method: 'PATCH', body: { body: updated } });
+  } catch (error) {
+    // Only the description's note; the pushed work and what follows matter more.
+    console.log(`::warning::Could not update the PR description's note on removed plans: ${error.message}`);
+  }
 }
 
 function stop(message) {
@@ -82,6 +96,7 @@ if (git(['rev-parse', 'HEAD']) === base) stop('The implementer made no commits.'
 
 setStage(pr, 'stage:agent-review', labelNames(api(`pulls/${pr}`)));
 pushBranch(branch);
+noteRemovedPlans('HEAD');
 if (planMode) updateState(pr, { tasksDone: taskCount, tasksTotal: taskCount });
 for (const reply of result.thread_replies ?? []) {
   api(`pulls/${pr}/comments/${reply.comment_id}/replies`, { method: 'POST', body: { body: reply.body } });
