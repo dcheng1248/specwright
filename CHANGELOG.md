@@ -2,6 +2,11 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.4
+
+### Fixes
+- Risk rating: a change to more than one module is now rated at least `medium` wherever the modules live. The check counted only folders under `packages/`, so in a repo whose modules sit elsewhere, such as at the root, a change spanning several modules was rated `low`. It now maps each file to the config module whose `path` holds it, the innermost one for nested modules. A root module (`path: "."`) counts only for files no other module holds, and files outside every module don't count.
+
 ## 0.1.3
 
 ### Fixes

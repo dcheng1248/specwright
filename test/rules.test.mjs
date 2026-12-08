@@ -81,6 +81,27 @@ describe('risk rules', () => {
     expect(risk(['.github/workflows/agent-ci.yml'])).toBe('high');
   });
 
+  it('counts modules by their configured paths, wherever they live', () => {
+    const modules = [
+      { name: 'root', path: '.' },
+      { name: 'lib', path: 'lib' },
+      { name: 'server', path: 'server' },
+      { name: 'server-api', path: 'server/api' },
+    ];
+    const rootRisk = (files) => classifyRisk(files, { corePaths: [], rules: {}, modules }).level;
+    expect(rootRisk(['lib/src/a.ts', 'server/src/b.ts'])).toBe('medium');
+    expect(rootRisk(['lib/src/a.ts', 'lib/test/a.test.ts'])).toBe('low');
+    // Whole path segments only: lib-extra is not inside lib, so it falls to the root module.
+    expect(rootRisk(['lib/a.ts', 'lib-extra/a.ts'])).toBe('medium');
+    // The innermost module wins, so these are two modules.
+    expect(rootRisk(['server/src/a.ts', 'server/api/b.ts'])).toBe('medium');
+    expect(rootRisk(['server/api/a.ts', 'server/api/b.ts'])).toBe('low');
+
+    const noRoot = (files) => classifyRisk(files, { corePaths: [], rules: {}, modules: modules.slice(1) }).level;
+    // Files outside every module don't count.
+    expect(noRoot(['lib/a.ts', 'lib-extra/a.ts', 'README.md'])).toBe('low');
+  });
+
   it('leaves a high rating for model and schema changes to the planner', () => {
     // A path cannot tell an added field from a breaking one, so the script stops at medium.
     expect(risk(['packages/core/src/model/state.ts'])).toBe('medium');

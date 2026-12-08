@@ -54,7 +54,7 @@ export function classifyRisk(allFiles, { corePaths, rules, modules: moduleList =
     level = maxRisk(level, to);
     reasons.push(reason);
   };
-  const modules = new Set(files.map((file) => /^packages\/([^/]+)\//.exec(file)?.[1]).filter(Boolean));
+  const modules = new Set(files.map((file) => moduleOf(file, moduleList)?.name).filter(Boolean));
 
   if (files.some((file) => matchesAny(file, rules.high_paths ?? []))) raise('high', 'high-risk path changed');
   if (files.some(isProtectedHarnessPath)) raise('high', 'harness path changed');
