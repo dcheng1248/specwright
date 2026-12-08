@@ -43,6 +43,7 @@ A failed revision of a plan you reviewed is different: the PR goes back to `stag
 
 ## Settings
 - `MAX_ACTIVE_ISSUES`: how many issues run at once. Keep it at 1; the rest of the pipeline is designed for one at a time.
+- `AGENT_CI_TIMEOUT_MINUTES`: how long Agent CI's `agent-verify` job may run, in whole minutes. Unset means 15. Raise it if setup and verify need longer.
 - How agents sign in: `agent.login` in the config. See `auth.md`.
 
 ## Branches and merging

@@ -7,7 +7,8 @@ permissions:
 jobs:
   agent-verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Set the repo variable AGENT_CI_TIMEOUT_MINUTES to allow longer. Default 15.
+    timeout-minutes: ${{ fromJSON(vars.AGENT_CI_TIMEOUT_MINUTES || '15') }}
     steps:
       - uses: actions/checkout@v7
         with:
