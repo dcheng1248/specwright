@@ -25,7 +25,7 @@ Work through every note, plus these, which only the owner can decide:
 - **Branches and merging.** `target_branch` (another branch than the default means the harness must be kept on both; see `docs/harness/architecture.md`), `merge.mode` and `merge.method`.
 - **Agent login.** `agent.login` and its settings, from `docs/harness/auth.md`. Recommend `api` unless the owner runs it on their own subscription for their own repo.
 - **Rules.** Rules reviewers should enforce that no linter can, such as the language of user-facing text or a domain rule. Write them as short sentences in `.agent/project-rules.md`. Planning rules, such as "any change to stored data needs a migration", go in `.agent/plan-rules.md`. Leave a rules file out if there are none.
-- **Screenshots.** Only for a web app with a static build: the build output folder, the scenario file and the UI paths.
+- **Screenshots.** Only for a UI whose build is a static web bundle: the build output folder, the scenario file and the UI paths. If the first screen isn't at `/`, set `entry` to its page, such as `diagram.html`. If the UI needs a server, set `backend` to the command that starts it in the foreground from the repo root, and `backend_ready` to the `host:port` it listens on. Make sure `commands.build` builds the server too, and that screenshot `setup` installs its runtime, such as Java. See `docs/harness/operations.md`.
 
 Write `.agent/config.yml` from the example's layout and comments, filled with the agreed values. Done when `node .agent/scripts/check-config.mjs` reports only missing spec files, which step 3 creates.
 

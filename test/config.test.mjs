@@ -13,6 +13,14 @@ const minimal = () => ({
   modules: [{ name: 'app', path: '.', use_cases: 'USE_CASES.md' }],
 });
 
+const withShots = (raw, extra) => {
+  raw.commands.build = 'make';
+  raw.features = { screenshots: { enabled: true, dist: 'd', scenarios: 's', ui_paths: ['u'], ...extra } };
+};
+const BAD_READY = 'features.screenshots.backend_ready must be host:port, e.g. localhost:8081';
+const BAD_TIMEOUT = 'features.screenshots.backend_timeout must be a positive number of seconds';
+const BAD_ENTRY = 'features.screenshots.entry must be a path on the served app, e.g. diagram.html';
+
 describe('config', () => {
   it('accepts the example config', () => {
     expect(validateConfig(parse(readFileSync('payload/.agent/config.example.yml', 'utf8')))).toEqual([]);
@@ -33,6 +41,17 @@ describe('config', () => {
     expect(parseConfig(JSON.stringify(raw)).reviewers).toEqual(['alice', 'bob', 'carol']);
   });
 
+  it('accepts a screenshot backend and entry page, and fills in their defaults', () => {
+    const raw = minimal();
+    withShots(raw, {});
+    expect(parseConfig(JSON.stringify(raw)).features.screenshots).toMatchObject({ backend: '', backend_ready: '', backend_timeout: 60, entry: '/' });
+    withShots(raw, { backend: 'java -jar s.jar -p 8081 -w', backend_ready: 'localhost:8081', backend_timeout: 120, entry: 'diagram.html?file=a' });
+    expect(validateConfig(raw)).toEqual([]);
+    expect(parseConfig(JSON.stringify(raw)).features.screenshots).toMatchObject({
+      backend: 'java -jar s.jar -p 8081 -w', backend_ready: 'localhost:8081', backend_timeout: 120, entry: 'diagram.html?file=a',
+    });
+  });
+
   it.each([
     ['a missing verify command', (raw) => delete raw.commands.verify, 'commands.verify is required'],
     ['an ID pattern without a module', (raw) => (raw.spec.id_pattern = 'REQ-{NNN}'), 'spec.id_pattern must contain {MODULE} and {NNN}'],
@@ -41,6 +60,15 @@ describe('config', () => {
     ['a bad merge method', (raw) => (raw.merge = { method: 'fast-forward' }), 'merge.method must be one of squash, merge, rebase'],
     ['an unknown model role', (raw) => (raw.models = { coder: 'opus' }), 'models: unknown role coder. Roles are planner, auditor, implementer, reviewer'],
     ['screenshots without a build', (raw) => (raw.features = { screenshots: { enabled: true, dist: 'd', scenarios: 's', ui_paths: ['u'] } }), 'commands.build is required when screenshots are enabled'],
+    ['a backend without backend_ready', (raw) => withShots(raw, { backend: 'java -jar s.jar' }), 'features.screenshots.backend_ready is required when backend is set'],
+    ['a backend that is not a command', (raw) => withShots(raw, { backend: ['java'], backend_ready: 'localhost:8081' }), 'features.screenshots.backend must be a command'],
+    ['a backend_ready that is a URL', (raw) => withShots(raw, { backend: 'x', backend_ready: 'http://localhost:8081/' }), BAD_READY],
+    ['a backend_ready with a bad port', (raw) => withShots(raw, { backend: 'x', backend_ready: 'localhost:99999' }), BAD_READY],
+    ['backend_ready without a backend', (raw) => withShots(raw, { backend_ready: 'localhost:8081' }), 'features.screenshots.backend_ready and backend_timeout need backend'],
+    ['a backend_timeout of zero', (raw) => withShots(raw, { backend: 'x', backend_ready: 'localhost:1', backend_timeout: 0 }), BAD_TIMEOUT],
+    ['a backend_timeout as text', (raw) => withShots(raw, { backend: 'x', backend_ready: 'localhost:1', backend_timeout: '60' }), BAD_TIMEOUT],
+    ['an entry that is a full URL', (raw) => withShots(raw, { entry: 'https://example.com/' }), BAD_ENTRY],
+    ['an entry that is not text', (raw) => withShots(raw, { entry: 3 }), BAD_ENTRY],
   ])('rejects %s', (_, change, message) => {
     const raw = minimal();
     change(raw);

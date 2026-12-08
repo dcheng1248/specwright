@@ -83,3 +83,8 @@ features:
     scenarios: packages/web/screenshots.json # the screens to photograph
     ui_paths: ["packages/web/**"]            # a PR touching these gets screenshots
     setup: ""                                # extra runner setup, e.g. installing fonts
+    entry: /                                 # optional; the page to open, may have a query: diagram.html?file=a
+    # For a UI that needs a server. Optional; started from each side's checkout and stopped after its screens.
+    # backend: java -jar server/target/server.jar -p 8081   # runs in the foreground, from the repo root
+    # backend_ready: localhost:8081                          # host:port; ready once it accepts a TCP connection
+    # backend_timeout: 60                                    # seconds to wait for backend_ready

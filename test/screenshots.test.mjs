@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sampleConfig } from './fixture.mjs';
-import { changesUi, classifyScreens, parseScenarios, screenshotComment, uploads } from '../payload/.agent/scripts/lib/screenshots.mjs';
+import { changesUi, classifyScreens, needsScreenshots, parseScenarios, screenshotComment, uploads } from '../payload/.agent/scripts/lib/screenshots.mjs';
 
 const shot = (name, extra = {}) => ({ name, description: `${name} screen`, ...extra });
 
@@ -12,6 +12,19 @@ describe('screen list', () => {
     expect(changesUi(['packages/web/src/render.ts'], uiPaths)).toBe(true);
     expect(changesUi(['packages/content/src/index.ts'], uiPaths)).toBe(true);
     expect(changesUi(['packages/core/src/rng.ts', 'docs/architecture.md'], uiPaths)).toBe(false);
+  });
+
+  it('matches the configured ui_paths, not a fixed folder', () => {
+    expect(changesUi(['modeler-client/app/diagram.html'], ['modeler-client/**'])).toBe(true);
+    expect(changesUi(['packages/web/src/render.ts'], ['modeler-client/**'])).toBe(false);
+    expect(changesUi(['src/ui/a.ts'], [])).toBe(false);
+  });
+
+  it('needs screenshots only when they are enabled and the UI changed', () => {
+    const on = { enabled: true, ui_paths: ['packages/web/**'] };
+    expect(needsScreenshots(on, ['packages/web/src/a.ts'])).toBe(true);
+    expect(needsScreenshots(on, ['packages/core/src/a.ts'])).toBe(false);
+    expect(needsScreenshots({ ...on, enabled: false }, ['packages/web/src/a.ts'])).toBe(false);
   });
 
   it('accepts a valid scenario file', () => {

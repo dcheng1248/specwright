@@ -2,17 +2,17 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { loadConfig } from './lib/config.mjs';
 import { api, apiList, comment, prFiles, repo } from './lib/github.mjs';
-import { changesUi, screenshotComment, uploads } from './lib/screenshots.mjs';
+import { needsScreenshots, screenshotComment, uploads } from './lib/screenshots.mjs';
 import { ensureBranch, putFile } from './lib/store.mjs';
 
 const BRANCH = 'agent-screenshots';
 const DIR = '.agent-run/screenshots';
 const { PR: pr, REVIEWED_SHA: sha } = process.env;
 const config = loadConfig();
-const { enabled, ui_paths: uiPaths, scenarios } = config.features.screenshots;
+const { scenarios } = config.features.screenshots;
 
 if (process.argv[2] === 'check') {
-  appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changesUi(prFiles(pr))}\n`);
+  appendFileSync(process.env.GITHUB_OUTPUT, `changed=${needsScreenshots(config.features.screenshots, prFiles(pr))}\n`);
   process.exit(0);
 }
 
