@@ -9,6 +9,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 // Each test runs several real scripts.
 vi.setConfig({ testTimeout: 60_000 });
 import { stringify } from 'yaml';
+import { otherPlanIssues } from '../payload/.agent/scripts/lib/plans.mjs';
+import { classifyRisk, protectedChanges, riskOptions } from '../payload/.agent/scripts/lib/rules.mjs';
+import { sampleConfig } from './fixture.mjs';
 
 const ROOT = resolve('.');
 const temps = [];
@@ -190,8 +193,8 @@ describe('sample: preparing an agent branch', () => {
     git('config', 'user.email', 't@t');
     return { dir, git };
   }
-  const prepare = (dir, issue, target = 'main') => {
-    const env = { ...process.env, ISSUE: String(issue), HARNESS: harnessCopy, CONFIG_TARGET_BRANCH: target, DEFAULT_BRANCH: 'main' };
+  const prepare = (dir, issue, target = 'main', plans = 'keep') => {
+    const env = { ...process.env, ISSUE: String(issue), HARNESS: harnessCopy, CONFIG_TARGET_BRANCH: target, DEFAULT_BRANCH: 'main', CONFIG_PLANS: plans };
     delete env.GITHUB_OUTPUT;
     try {
       return { code: 0, out: execFileSync('node', [join(ROOT, 'payload/.agent/scripts/prepare-branch.mjs')], { cwd: dir, env, encoding: 'utf8', stdio: 'pipe' }) };
@@ -271,5 +274,85 @@ describe('sample: preparing an agent branch', () => {
     const result = prepare(checkout().dir, 5, 'missing');
     expect(result.code).toBe(1);
     expect(result.out).toContain('The target branch missing in .agent/config.yml does not exist.');
+  });
+
+  describe('plans of merged issues', () => {
+    /** Commits plans for these issues to the target branch `merged`, as their merged PRs would have. */
+    function mergePlans(issues) {
+      const { dir, git } = checkout();
+      if (git('ls-remote', '--heads', 'origin', 'merged')) git('switch', '-q', 'merged');
+      else git('switch', '-q', '-c', 'merged');
+      for (const issue of issues) {
+        mkdirSync(join(dir, `.agent/plans/issue-${issue}`), { recursive: true });
+        writeFileSync(join(dir, `.agent/plans/issue-${issue}/brief.md`), `# Plan ${issue}\n`);
+        writeFileSync(join(dir, `.agent/plans/issue-${issue}/tasks.md`), '### Task 1\n');
+      }
+      git('add', '-A');
+      git('commit', '-q', '-m', `merge ${issues.join(', ')}`);
+      git('push', '-q', 'origin', 'merged');
+    }
+    const plans = (git) => git('ls-tree', '-d', '--name-only', 'HEAD', '--', '.agent/plans/').split('\n').filter(Boolean);
+    const branchFiles = (git) => git('diff', '--name-only', 'origin/merged...HEAD').split('\n').filter(Boolean);
+    // Issue 20 was planned and merged before, then reopened: its own old plan stays for the new planner.
+    mergePlans([7, 8, 20]);
+
+    it('keep changes nothing', () => {
+      const { dir, git } = checkout();
+      const result = prepare(dir, 20, 'merged', 'keep');
+      expect(result.code, result.out).toBe(0);
+      expect(git('rev-parse', 'HEAD')).toBe(git('rev-parse', 'origin/merged'));
+      expect(plans(git)).toEqual(['.agent/plans/issue-20', '.agent/plans/issue-7', '.agent/plans/issue-8']);
+    });
+
+    it('remove_merged removes other issues\' plans in their own commit and keeps the own one', () => {
+      const { dir, git } = checkout();
+      const result = prepare(dir, 20, 'merged', 'remove_merged');
+      expect(result.code, result.out).toBe(0);
+      expect(result.out).toContain('Removed the plans of merged issues: #7, #8.');
+      expect(git('log', '-1', '--format=%s')).toBe('chore: remove the plans of merged issues #7 and #8');
+      expect(git('rev-parse', 'HEAD~1')).toBe(git('rev-parse', 'origin/merged'));
+      expect(plans(git)).toEqual(['.agent/plans/issue-20']);
+      expect(git('status', '--porcelain')).toBe('');
+
+      // Every guard ignores the deletions: harness guard, risk rating, and the note names them.
+      const files = branchFiles(git);
+      expect(files).toHaveLength(4);
+      expect(protectedChanges(files)).toEqual([]);
+      expect(classifyRisk(files, riskOptions(sampleConfig()))).toEqual({ level: 'low', reasons: [] });
+      const deleted = git('diff', '--name-only', '--diff-filter=D', 'origin/merged...HEAD').split('\n');
+      expect(otherPlanIssues(deleted, 20)).toEqual([7, 8]);
+    });
+
+    it('commits nothing when there is nothing to remove', () => {
+      const { dir, git } = checkout();
+      const result = prepare(dir, 21, 'main', 'remove_merged');
+      expect(result.code, result.out).toBe(0);
+      expect(result.out).not.toContain('Removed the plans');
+      expect(git('rev-parse', 'HEAD')).toBe(git('rev-parse', 'origin/main'));
+    });
+
+    it('on an existing branch, removes only plans merged since, and never brings back ones it removed', () => {
+      // The plan run: prepare branch, then the planner's commit, pushed.
+      const first = checkout();
+      expect(prepare(first.dir, 22, 'merged', 'remove_merged').code).toBe(0);
+      agentCommits(first.git, first.dir, 22);
+      first.git('push', '-q', 'origin', 'agent/issue-22');
+
+      // A resume or fix run with nothing new on the target branch: no commit at all.
+      const resume = checkout();
+      expect(prepare(resume.dir, 22, 'merged', 'remove_merged').code).toBe(0);
+      expect(resume.git('rev-parse', 'HEAD')).toBe(resume.git('rev-parse', 'origin/agent/issue-22'));
+
+      // Another PR merges meanwhile, bringing issue 9's plan: the next run merges it in and removes only that.
+      mergePlans([9]);
+      const fix = checkout();
+      const result = prepare(fix.dir, 22, 'merged', 'remove_merged');
+      expect(result.code, result.out).toBe(0);
+      expect(fix.git('log', '-1', '--format=%s')).toBe('chore: remove the plan of merged issue #9');
+      expect(plans(fix.git)).toEqual(['.agent/plans/issue-22']);
+      const added = fix.git('diff', '--name-only', '--diff-filter=A', 'origin/agent/issue-22', 'HEAD', '--', '.agent/plans');
+      expect(added).toBe('');
+      expect(otherPlanIssues(fix.git('diff', '--name-only', '--diff-filter=D', 'origin/merged...HEAD').split('\n'), 22)).toEqual([7, 8, 9, 20]);
+    });
   });
 });

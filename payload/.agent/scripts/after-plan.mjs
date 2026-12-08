@@ -5,6 +5,7 @@ import { auditFeedback } from './lib/audit.mjs';
 import { failureHint, planFailureStage } from './lib/decide.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { loadConfig } from './lib/config.mjs';
+import { removedPlanIssues, removedPlansNote, withRemovedPlansNote } from './lib/plans.mjs';
 import { classifyRisk, maxRisk, riskOptions } from './lib/rules.mjs';
 
 const { ISSUE: issue, PR: existingPr, MODE: mode, PLAN_OUTPUT: planJson, AUDIT_OUTPUT: auditJson, EXECUTION_FILE } = process.env;
@@ -44,7 +45,7 @@ function publish() {
   pushBranch(branch);
 
   const brief = readFileSync(`${planDir}/brief.md`, 'utf8');
-  const body = `${brief}\n\nCloses #${issue}\n`;
+  const body = withRemovedPlansNote(`${brief}\n\nCloses #${issue}\n`, removedPlansNote(removedPlanIssues(issue)));
   const pr = existingPr
     ? api(`pulls/${existingPr}`, { method: 'PATCH', body: { body } })
     : api('pulls', { method: 'POST', body: { title: plan.pr_title, head: branch, base: process.env.CONFIG_TARGET_BRANCH, body, draft: true } });

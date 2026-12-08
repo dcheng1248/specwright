@@ -25,5 +25,6 @@ Run both in the foreground: never set `run_in_background`. This run ends when yo
   - `important`: a breach of a documented standard, or scope nobody asked for.
   - `minor`: a judgement call, including every code-smell finding.
 - Use axis `standards` or `spec`.
+- Deleted `.agent/plans/issue-<M>/` folders of other issues, from a `chore: remove the plan… of merged issue…` commit, are the pipeline's own cleanup (`plans: remove_merged`), not scope. Never report them, and tell both helpers so.
 
 The verdict is `changes` if any finding is `critical` or `important`. Otherwise it is `pass`.

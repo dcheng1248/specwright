@@ -2,6 +2,14 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.7
+
+### Config changes
+- New optional key `plans`: `keep` or `remove_merged`. Default `keep`, which changes nothing: each issue's `.agent/plans/issue-<N>/` stays in the target branch after its PR merges. With `remove_merged`, prepare branch deletes every other issue's plan from the issue branch in its own commit, so merged plans leave the target branch with the next agent PR; the issue's own plan is never touched. The PR description says in one line which plans the branch deletes. `/specwright:harness-configure` recommends `remove_merged`. To turn it on, add `plans: remove_merged` to `.agent/config.yml`.
+
+### Changes
+- Agent review ignores deleted plans of other issues instead of reporting them as unrequested scope.
+
 ## 0.1.6
 
 ### Config changes
