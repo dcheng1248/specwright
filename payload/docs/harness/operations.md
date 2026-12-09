@@ -63,7 +63,7 @@ A failed revision of a plan you reviewed is different: the PR goes back to `stag
 
 ## Branches and merging
 Set in `.agent/config.yml`:
-- **`target_branch`**: where agent PRs merge. It can differ from the default branch, for example `agent-main` while you keep `main` for yourself. See `architecture.md` for keeping the harness on both.
+- **`target_branch`**: where agent PRs merge. It can differ from the default branch, for example `agent-main` while you keep `main` for yourself. See `architecture.md` for keeping the harness on both. GitHub closes an issue from "Closes #N" only when its PR merges into the default branch, so dispatch closes the issue as completed when its PR merges into the target branch.
 - **`merge.mode`**: `auto` turns on auto-merge when you approve the final code. `manual` only comments that the PR is ready, and you merge it.
 - **`merge.method`**: `squash`, `merge` or `rebase`.
 - **`gates.plan`**: skip your plan approval by risk. See "Skipping the plan gate" below.

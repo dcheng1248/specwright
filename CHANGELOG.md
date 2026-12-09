@@ -2,6 +2,11 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.11
+
+### Changes
+- When an agent PR merges into `target_branch`, dispatch closes its issue as completed and comments why. GitHub only closes issues from "Closes #N" on merges into the default branch, so with a separate target branch, merged issues stayed open and the issues they blocked never started. Issues that merged before this version and are still open need closing by hand.
+
 ## 0.1.10
 
 ### Config changes

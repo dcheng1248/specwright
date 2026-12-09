@@ -45,6 +45,9 @@ export function setStage(number, stage, currentLabels) {
 
 export const comment = (number, body) => api(`issues/${number}/comments`, { method: 'POST', body: { body } });
 
+export const closeIssueCompleted = (number) =>
+  api(`issues/${number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
+
 /** The repo's default branch, where the workflows and the harness live. */
 export const defaultBranch = () => process.env.DEFAULT_BRANCH || api(`/repos/${repo()}`).default_branch;
 

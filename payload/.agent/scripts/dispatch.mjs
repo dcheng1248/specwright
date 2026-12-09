@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs';
-import { decideDispatch, dispatchSummary, issueFromBranch, parseReviewers } from './lib/decide.mjs';
-import { addLabels, apiList, comment, labelNames, removeLabel, runWorkflow } from './lib/github.mjs';
+import { decideDispatch, dispatchSummary, issueFromBranch, parseReviewers, shouldCloseIssue } from './lib/decide.mjs';
+import { addLabels, api, apiList, closeIssueCompleted, comment, labelNames, removeLabel, runWorkflow } from './lib/github.mjs';
 
 function finishClosedPr() {
   if (process.env.GITHUB_EVENT_NAME !== 'pull_request') return;
@@ -9,6 +9,12 @@ function finishClosedPr() {
   if (issue === null) return;
   removeLabel(issue, 'agent:in-progress');
   if (!pr.merged) comment(issue, `PR #${pr.number} was closed without merging, so this issue is back in triage.`);
+  const targetBranch = process.env.CONFIG_TARGET_BRANCH;
+  const issueState = pr.merged ? api(`issues/${issue}`).state : null;
+  if (shouldCloseIssue({ merged: pr.merged, baseBranch: pr.base.ref, targetBranch, issueState })) {
+    comment(issue, `PR #${pr.number} merged into ${targetBranch}, so this issue is closed as completed.`);
+    closeIssueCompleted(issue);
+  }
 }
 
 function labelActor(number) {
