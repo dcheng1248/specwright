@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { collidesWithIssueBranches, targetBranchProblem } from './branches.mjs';
+import { GATE_LEVELS, GATES } from './gates.mjs';
 
 export const CONFIG_VERSION = 1;
 export const AGENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -88,6 +89,14 @@ export function validateConfig(raw) {
   }
 
   need(raw.plans === undefined || PLAN_MODES.includes(raw.plans), `plans must be one of ${PLAN_MODES.join(', ')}`);
+
+  if (raw.gates !== undefined) {
+    need(isObject(raw.gates), 'gates must be a mapping');
+    for (const [gate, level] of Object.entries(isObject(raw.gates) ? raw.gates : {})) {
+      if (!GATES.includes(gate)) errors.push(`gates: unknown gate ${gate}. Gates are ${GATES.join(', ')}`);
+      else need(GATE_LEVELS.includes(level), `gates.${gate} must be one of ${GATE_LEVELS.join(', ')}`);
+    }
+  }
 
   need(isObject(raw.commands) && typeof raw.commands.verify === 'string' && raw.commands.verify.length > 0, 'commands.verify is required');
   if (isObject(raw.commands)) {
@@ -248,6 +257,7 @@ export function normalizeConfig(raw) {
     target_branch: raw.target_branch,
     merge: { mode: raw.merge?.mode ?? 'auto', method: raw.merge?.method ?? 'squash' },
     plans: raw.plans ?? 'keep',
+    gates: { plan: raw.gates?.plan ?? 'none' },
     commands: { setup: raw.commands.setup ?? '', verify: raw.commands.verify, build: raw.commands.build ?? '' },
     spec: {
       architecture: raw.spec.architecture,
