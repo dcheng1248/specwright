@@ -1,5 +1,5 @@
 import { appendFileSync, readFileSync } from 'node:fs';
-import { decideDispatch, issueFromBranch, parseReviewers } from './lib/decide.mjs';
+import { decideDispatch, dispatchSummary, issueFromBranch, parseReviewers } from './lib/decide.mjs';
 import { addLabels, apiList, comment, labelNames, removeLabel, runWorkflow } from './lib/github.mjs';
 
 function finishClosedPr() {
@@ -51,8 +51,9 @@ finishClosedPr();
 const maxActive = Number(process.env.MAX_ACTIVE_ISSUES);
 if (!Number.isInteger(maxActive) || maxActive < 1) throw new Error('MAX_ACTIVE_ISSUES must be a positive whole number');
 
+const issues = loadIssues();
 const decision = decideDispatch({
-  issues: loadIssues(),
+  issues,
   maxActive,
   reviewers: parseReviewers(process.env.CONFIG_REVIEWERS),
 });
@@ -63,10 +64,6 @@ for (const number of decision.start) {
   runWorkflow('agent-plan.yml', { issue: String(number), mode: 'new', pr: '' });
 }
 
-const summary = [
-  `Started: ${decision.start.map((n) => `#${n}`).join(', ') || 'none'}`,
-  `Waiting for a free slot: ${decision.waiting.map((n) => `#${n}`).join(', ') || 'none'}`,
-  ...decision.skipped.map((item) => `Skipped #${item.number}: ${item.reason}`),
-].join('\n\n');
+const summary = dispatchSummary(decision, issues);
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);

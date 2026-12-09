@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   decideDispatch,
+  dispatchSummary,
   failedRound,
   failureHint,
   issueFromBranch,
   parseReviewers,
   planFailureStage,
+  priorityOf,
   reviewsToAddress,
   routeEvent,
 } from '../payload/.agent/scripts/lib/decide.mjs';
@@ -61,6 +63,56 @@ describe('decideDispatch', () => {
     const result = decideDispatch({ issues, maxActive: 1, reviewers });
     expect(result.start).toEqual([]);
     expect(result.skipped).toHaveLength(2);
+  });
+
+  describe('priority', () => {
+    const labelled = (number, ...priorities) => issue(number, { labels: ['ready-for-agent', ...priorities.map((p) => `priority:${p}`)] });
+    const order = (issues) => {
+      const result = decideDispatch({ issues, maxActive: 1, reviewers });
+      return [...result.start, ...result.waiting];
+    };
+
+    it('starts high before medium before low, oldest first within each', () => {
+      expect(order([labelled(1, 'low'), labelled(2, 'medium'), labelled(3, 'high'), labelled(4, 'high')])).toEqual([3, 4, 2, 1]);
+    });
+
+    it('ranks an issue without a priority label as medium', () => {
+      expect(order([labelled(1, 'low'), issue(2), labelled(3, 'medium'), labelled(4, 'high')])).toEqual([4, 2, 3, 1]);
+    });
+
+    it('counts the highest of several priority labels', () => {
+      expect(order([labelled(1, 'medium'), labelled(2, 'low', 'high')])).toEqual([2, 1]);
+    });
+
+    it('starts the next runnable issue when a higher one is blocked', () => {
+      const blocked = issue(1, { labels: ['ready-for-agent', 'priority:high'], blockers: [{ number: 9, state: 'open', stateReason: null }] });
+      expect(decideDispatch({ issues: [blocked, labelled(2, 'low')], maxActive: 1, reviewers }).start).toEqual([2]);
+    });
+
+    it('never displaces a running issue', () => {
+      const active = issue(1, { labels: ['agent:in-progress', 'priority:low'] });
+      const result = decideDispatch({ issues: [active, labelled(2, 'high')], maxActive: 1, reviewers });
+      expect(result.start).toEqual([]);
+      expect(result.waiting).toEqual([2]);
+    });
+
+    it('shows each issue\'s priority in the summary', () => {
+      const issues = [labelled(1, 'low'), issue(2), labelled(3, 'high'), issue(4, { author: 'stranger' })];
+      const summary = dispatchSummary(decideDispatch({ issues, maxActive: 1, reviewers }), issues);
+      expect(summary).toBe(
+        'Started: #3 (high)\n\nWaiting for a free slot: #2 (medium), #1 (low)\n\nSkipped #4: author is not an allowed reviewer',
+      );
+      expect(dispatchSummary({ start: [], waiting: [], skipped: [] }, [])).toBe('Started: none\n\nWaiting for a free slot: none');
+    });
+  });
+});
+
+describe('priorityOf', () => {
+  it('reads the highest priority label, medium by default', () => {
+    expect(priorityOf(['priority:low'])).toBe('low');
+    expect(priorityOf(['priority:low', 'priority:high'])).toBe('high');
+    expect(priorityOf(['bug', 'priority:urgent'])).toBe('medium');
+    expect(priorityOf([])).toBe('medium');
   });
 });
 
