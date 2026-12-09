@@ -2,6 +2,11 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.9
+
+### Changes
+- Issue priority: label an issue `priority:high`, `priority:medium` or `priority:low`, and dispatch starts queued issues highest priority first, oldest first within the same priority. An issue without a priority label counts as medium, so nothing changes until you add one. A running issue is never stopped, and a blocked issue is skipped as before. The dispatch run's summary shows each issue's priority. Re-run `setup-repo.mjs` to create the three labels, or create them by hand. See "Priority" in `docs/harness/operations.md`.
+
 ## 0.1.8
 
 ### Config changes

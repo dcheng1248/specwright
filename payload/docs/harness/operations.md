@@ -33,8 +33,12 @@ flowchart TD
 | You fixed the cause of a `needs-human` pause in `stage:agent-review`, such as a guard check | Comment `/resume` on the PR. If CI passes on the latest commit, the agent review starts. If CI fails, the PR stays paused |
 | You first noticed an important change at merge | Add `escape` to the PR |
 | A risk rating is wrong | Change the `risk:` label |
+| An issue should go ahead of others, or wait | Add `priority:high` or `priority:low` to it |
 
 Plan approval never merges. Coding commits dismiss it, so the merge always needs your final approval.
+
+## Priority
+When a slot is free, dispatch starts the queued `ready-for-agent` issue with the highest priority: `priority:high`, then `priority:medium`, then `priority:low`. An issue without a priority label counts as medium, and with several, the highest counts. Within the same priority, the oldest issue goes first. A blocked issue is skipped, so a lower-priority issue may start before it. Priority never stops a running issue, and adding or changing a priority label doesn't start dispatch by itself: it applies at the next dispatch, when a PR closes, an issue is queued, or on the hourly run. The dispatch run's summary shows each issue's priority.
 
 ## Failed plan audits
 When the audit rejects a plan, the planner automatically gets one retry with the audit's problems, and a fresh audit checks the result. If that also fails, nothing is published and the issue gets `needs-human` with the last problems. To retry, edit the issue text to clear up the problem (plain comments don't reach the planner), remove `needs-human` and `agent:in-progress`, then add `ready-for-agent`.

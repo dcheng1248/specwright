@@ -11,7 +11,15 @@ export const STAGES = [
 export const MAX_REVIEW_ROUNDS = 3;
 export const GUARD_JOBS = ['agent-guard-harness', 'agent-guard-core-paths'];
 
-export const parseReviewers = (value = '') =>
+/** Issue priorities, highest first. Set with a `priority:<name>` label; dispatch starts higher ones first. */
+export const PRIORITIES = ['high', 'medium', 'low'];
+const DEFAULT_PRIORITY = 'medium';
+
+/** An issue's priority: the highest of its `priority:*` labels, or medium without one. */
+export const priorityOf = (labels) =>
+  PRIORITIES.find((priority) => labels.includes(`priority:${priority}`)) ?? DEFAULT_PRIORITY;
+
+export const parseReviewers =(value = '') =>
   value.split(',').map((name) => name.trim().toLowerCase()).filter(Boolean);
 
 const isReviewer = (actor, reviewers) => reviewers.includes(String(actor).toLowerCase());
@@ -34,7 +42,12 @@ export function decideDispatch({ issues, maxActive, reviewers }) {
   const eligible = [];
   const queued = issues
     .filter((issue) => issue.labels.includes('ready-for-agent') && !issue.labels.includes('agent:in-progress'))
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number);
+    .sort(
+      (a, b) =>
+        PRIORITIES.indexOf(priorityOf(a.labels)) - PRIORITIES.indexOf(priorityOf(b.labels)) ||
+        Date.parse(a.createdAt) - Date.parse(b.createdAt) ||
+        a.number - b.number,
+    );
 
   for (const issue of queued) {
     const blockers = issue.blockers.filter(blockerOpen).map((blocker) => blocker.number);
@@ -51,6 +64,17 @@ export function decideDispatch({ issues, maxActive, reviewers }) {
 
   const slots = Math.max(0, maxActive - active.length);
   return { start: eligible.slice(0, slots), waiting: eligible.slice(slots), skipped };
+}
+
+/** The dispatch run's summary: what started, what waits, each with its priority, and what was skipped and why. */
+export function dispatchSummary(decision, issues) {
+  const priorities = new Map(issues.map((issue) => [issue.number, priorityOf(issue.labels)]));
+  const list = (numbers) => numbers.map((number) => `#${number} (${priorities.get(number) ?? DEFAULT_PRIORITY})`).join(', ') || 'none';
+  return [
+    `Started: ${list(decision.start)}`,
+    `Waiting for a free slot: ${list(decision.waiting)}`,
+    ...decision.skipped.map((item) => `Skipped #${item.number}: ${item.reason}`),
+  ].join('\n\n');
 }
 
 const hasReplan = (body = '') => /^\s*\/replan\b/m.test(body);
