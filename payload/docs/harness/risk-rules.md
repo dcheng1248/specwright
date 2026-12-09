@@ -19,8 +19,8 @@ Use case files are not core paths unless the config lists them. Adding or changi
 A script applies the path-based rules after coding (`core_paths`, `medium_paths` and `high_paths` in `.agent/config.yml`). It can only raise the rating. It rates harness changes high and core paths medium, but never rates a model or schema file high by path, because a path cannot tell additive from breaking. The planner and agent reviewer apply the judgement rules, including whether a change is breaking. To correct a rating, change the `risk:` label yourself, and the metrics record that.
 
 ## Trial mode and skipping gates
-Every human gate stays on. Each closed PR records whether it would have skipped you:
+Unless `gates.plan` in `.agent/config.yml` says otherwise, every human gate stays on. Each closed PR records whether it would have skipped you:
 - Plan gate: the planner rated it low.
 - Final approval: it was rated low at plan and at the end, with no failed review rounds.
 
-The starting bar is 20 consecutive low-risk PRs with no human edits, risk upgrades, reverts or escapes. The scorecard is `scorecard.md` on the `agent-metrics` branch. No skip logic exists yet. Adding one is a manual decision in a later PR, plan gate first and final approval later.
+The starting bar is 20 consecutive low-risk PRs with no human edits, risk upgrades, reverts or escapes. The scorecard is `scorecard.md` on the `agent-metrics` branch. Skipping is your decision, not automatic: once the bar is met, set `gates.plan` to `low` to skip plan approval for low-risk plans (see "Skipping the plan gate" in `operations.md`). Final approval can't be skipped yet. Each closed PR records an actual skip as `skipped_plan_gate`.

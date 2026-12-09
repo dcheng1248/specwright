@@ -2,6 +2,15 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.10
+
+### Config changes
+- New optional key `gates.plan`: `none`, `low`, `medium` or `high`. Default `none`, which changes nothing. With `low`, a plan rated low goes straight to implementation once its audit passes, without waiting for your plan approval; `medium` also skips medium plans, and `high` skips every plan. The PR gets `skipped:plan` and a comment saying why. Your final approval of the code is still required. A revision you asked for always waits for you, and so does any issue or PR with `needs-approval`. See "Skipping the plan gate" in `docs/harness/operations.md`.
+
+### Changes
+- Re-run `setup-repo.mjs` to create the `needs-approval` and `skipped:plan` labels.
+- The metrics record a skipped plan gate as `skipped_plan_gate` on each closed PR.
+
 ## 0.1.9
 
 ### Changes

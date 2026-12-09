@@ -31,6 +31,8 @@ const LABELS = {
   'stage:agent-review': ['c5def5', 'CI and agent review'],
   'stage:human-review': ['fbca04', 'Waiting for final approval'],
   'plan-approved': ['0e8a16', 'Approves the plan at plan review'],
+  'needs-approval': ['d93f0b', 'Keeps every human gate for this issue'],
+  'skipped:plan': ['ededed', 'The plan gate was skipped by risk'],
   'needs-human': ['b60205', 'The pipeline stopped and needs you'],
   'risk:low': ['c2e0c6', 'Low risk'],
   'risk:medium': ['fef2c0', 'Medium risk'],

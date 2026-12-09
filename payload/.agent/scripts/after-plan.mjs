@@ -1,9 +1,10 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { askForReview, runUrl } from './lib/actions.mjs';
+import { applyActions, askForReview, runUrl } from './lib/actions.mjs';
 import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, ownersFromEnv, setStage, updateState } from './lib/github.mjs';
 import { auditFeedback } from './lib/audit.mjs';
 import { issueBranch } from './lib/branches.mjs';
 import { failureHint, planFailureStage } from './lib/decide.mjs';
+import { planGate, SKIPPED_PLAN } from './lib/gates.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { removedPlanIssues, removedPlansNote, withRemovedPlansNote } from './lib/plans.mjs';
@@ -52,18 +53,30 @@ function publish() {
     : api('pulls', { method: 'POST', body: { title: plan.pr_title, head: branch, base: process.env.CONFIG_TARGET_BRANCH, body, draft: true } });
 
   const files = git(['diff', '--name-only', `origin/${process.env.CONFIG_TARGET_BRANCH}...HEAD`]).split('\n').filter(Boolean);
-  const floor = classifyRisk(files, riskOptions(loadConfig()));
+  const config = loadConfig();
+  const floor = classifyRisk(files, riskOptions(config));
   const risk = maxRisk(plan.risk, floor.level);
   const labels = labelNames(pr);
   for (const label of labels.filter((name) => name.startsWith('risk:') && name !== `risk:${risk}`)) removeLabel(pr.number, label);
   addLabels(pr.number, [`risk:${risk}`]);
-  setStage(pr.number, 'stage:plan-review', labels);
-  updateState(pr.number, { ...getState(pr.number), riskPlan: risk });
+  const gate = planGate({ threshold: config.gates.plan, risk, mode, labels: [...labels, ...labelNames(api(`issues/${issue}`))] });
+  console.log(`Plan gate: ${gate.reason}`);
+  updateState(pr.number, { ...getState(pr.number), riskPlan: risk, ...(gate.skip ? { skippedPlanGate: true } : {}) });
 
   for (const reply of plan.thread_replies ?? []) {
     api(`pulls/${pr.number}/comments/${reply.comment_id}/replies`, { method: 'POST', body: { body: reply.body } });
   }
-  askForReview(pr.number);
+  if (gate.skip) {
+    addLabels(pr.number, [SKIPPED_PLAN]);
+    comment(pr.number, gate.reason);
+    applyActions(
+      [{ type: 'setStage', stage: 'stage:implementing' }, { type: 'runImplement', mode: 'plan' }],
+      { issue: Number(issue), pr: pr.number, labels },
+    );
+  } else {
+    setStage(pr.number, 'stage:plan-review', labels);
+    askForReview(pr.number);
+  }
   output('pr', pr.number);
 }
 
