@@ -10,6 +10,7 @@ import {
   priorityOf,
   reviewsToAddress,
   routeEvent,
+  shouldCloseIssue,
 } from '../payload/.agent/scripts/lib/decide.mjs';
 
 const reviewers = ['owner'];
@@ -380,5 +381,25 @@ describe('reviewsToAddress', () => {
   it('counts /replan and ignores approvals', () => {
     expect(reviewsToAddress([r(1, 'COMMENTED', 'a', '/replan'), r(2, 'APPROVED', 'a')]).map((item) => item.id)).toEqual([1]);
     expect(reviewsToAddress([r(1, 'APPROVED', 'a')])).toEqual([]);
+  });
+});
+
+describe('shouldCloseIssue', () => {
+  const base = { merged: true, baseBranch: 'agent-main', targetBranch: 'agent-main', issueState: 'open' };
+
+  it('closes an open issue whose PR merged into the target branch', () => {
+    expect(shouldCloseIssue(base)).toBe(true);
+  });
+
+  it('skips an issue that is already closed', () => {
+    expect(shouldCloseIssue({ ...base, issueState: 'closed' })).toBe(false);
+  });
+
+  it('skips a PR merged into another branch', () => {
+    expect(shouldCloseIssue({ ...base, baseBranch: 'other' })).toBe(false);
+  });
+
+  it('skips a PR closed without merging', () => {
+    expect(shouldCloseIssue({ ...base, merged: false, issueState: null })).toBe(false);
   });
 });

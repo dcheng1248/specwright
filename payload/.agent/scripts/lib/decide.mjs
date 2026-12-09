@@ -34,7 +34,14 @@ export const roundOf = (labels) =>
     return match ? Math.max(max, Number(match[1])) : max;
   }, 0);
 
-const blockerOpen = (blocker) => !(blocker.state === 'closed' && blocker.stateReason === 'completed');
+/**
+ * Whether a closed agent PR should close its issue. GitHub only acts on "Closes #N" for merges into the default
+ * branch, so the harness closes the issue itself once its PR merges into the target branch.
+ */
+export const shouldCloseIssue = ({ merged, baseBranch, targetBranch, issueState }) =>
+  merged && baseBranch === targetBranch && issueState === 'open';
+
+const blockerOpen =(blocker) => !(blocker.state === 'closed' && blocker.stateReason === 'completed');
 
 export function decideDispatch({ issues, maxActive, reviewers }) {
   const active = issues.filter((issue) => issue.labels.includes('agent:in-progress'));
