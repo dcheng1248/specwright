@@ -1,15 +1,15 @@
-import { runUrl, setCommitStatus } from './lib/actions.mjs';
+import { resolveIssueOwner, runUrl, setCommitStatus, stopForPerson } from './lib/actions.mjs';
 import { failureHint, planFailureStage } from './lib/decide.mjs';
-import { addLabels, comment, labelNames, api, setStage } from './lib/github.mjs';
+import { labelNames, api, setStage } from './lib/github.mjs';
 
 const { ISSUE: issue, PR: pr, STAGE_NAME: stage, REVIEWED_SHA: sha, MODE: mode } = process.env;
 const target = pr || issue;
 const labels = labelNames(api(`issues/${target}`));
 if (!labels.includes('needs-human')) {
-  addLabels(target, ['needs-human']);
-  comment(
+  stopForPerson(
     target,
     `The ${stage} run failed and needs your attention. ${failureHint(stage, mode)} See \`docs/harness/troubleshooting.md\`.\n\nRun: ${runUrl()}`,
+    { owner: resolveIssueOwner(issue, { pr: pr || undefined }), label: 'needs-human' },
   );
 }
 // Only the plan workflow sets STAGE_NAME to plan; MODE there is new, answer or revise.

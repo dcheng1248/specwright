@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { applyActions, askForReview, runUrl, setCommitStatus } from './lib/actions.mjs';
+import { applyActions, askForReview, resolveIssueOwner, runUrl, setCommitStatus, stopForPerson } from './lib/actions.mjs';
 import { failedRound, failureHint } from './lib/decide.mjs';
 import { REQUIRED_REVIEW_HELPERS, checkHelpers } from './lib/enforce.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
@@ -16,6 +16,9 @@ if (current.head.sha !== sha) {
   process.exit(0);
 }
 
+// Before reading the state below, so the assignment this records isn't overwritten.
+const owner = resolveIssueOwner(issue, { pr });
+
 let verdict = null;
 try {
   verdict = JSON.parse(raw);
@@ -28,8 +31,7 @@ const shortfall = checkHelpers(summarizeExecution(messages).subagent_calls, REQU
 const problem = !['pass', 'changes'].includes(verdict?.verdict) ? 'Agent review did not return a verdict.' : shortfall;
 if (problem) {
   setCommitStatus(sha, 'failure', 'Agent review did not finish');
-  addLabels(pr, ['needs-human']);
-  comment(pr, `${problem}\n\n${failureHint('agent review')}\n\nRun: ${runUrl()}`);
+  stopForPerson(pr, `${problem}\n\n${failureHint('agent review')}\n\nRun: ${runUrl()}`, { owner, label: 'needs-human' });
   process.exit(1);
 }
 
@@ -48,12 +50,14 @@ if (verdict.verdict === 'pass') {
   setCommitStatus(sha, 'success', 'Agent review passed');
   if (current.draft) gh(['pr', 'ready', pr, '--repo', repo()]);
   setStage(pr, 'stage:human-review', labels);
-  askForReview(pr);
+  const finish = process.env.CONFIG_MERGE_MODE === 'manual' ? 'Approve it, then merge it' : 'Approve it to merge it';
+  stopForPerson(pr, `Agent review passed, so this PR is ready for your final review. ${finish}, or request changes to send it back.`, { owner });
+  askForReview(pr, owner);
 } else {
   setCommitStatus(sha, 'failure', 'Agent review found problems');
   const findings = (verdict.findings ?? [])
     .map((item) => `- **${item.severity} / ${item.axis}** \`${item.file ?? 'general'}\`: ${item.summary}`)
     .join('\n');
   comment(pr, `<!-- agent-findings -->\nAgent review found problems.\n\n${findings}`);
-  applyActions(failedRound(labels, 'review'), { issue: Number(issue), pr: Number(pr), labels });
+  applyActions(failedRound(labels, 'review'), { issue: Number(issue), pr: Number(pr), labels, owner });
 }

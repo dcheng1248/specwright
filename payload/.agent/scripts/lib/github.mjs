@@ -139,6 +139,6 @@ export function pushBranch(branch, commit = 'HEAD') {
   }
 }
 
-/** The default owners from the config: asked to review agent PRs. */
+/** The default owners from the config: an issue's owner when no assignee or module owner applies (see issue-owner.mjs). */
 export const ownersFromEnv = () =>
   (process.env.CONFIG_OWNERS ?? '').split(',').map((name) => name.trim()).filter(Boolean);

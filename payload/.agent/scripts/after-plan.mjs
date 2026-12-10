@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { applyActions, askForReview, runUrl } from './lib/actions.mjs';
-import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, ownersFromEnv, setStage, updateState } from './lib/github.mjs';
+import { applyActions, askForReview, resolveIssueOwner, runUrl, stopForPerson } from './lib/actions.mjs';
+import { addLabels, api, comment, getState, git, labelNames, pushBranch, removeLabel, setStage, updateState } from './lib/github.mjs';
 import { auditFeedback } from './lib/audit.mjs';
 import { issueBranch } from './lib/branches.mjs';
 import { failureHint, planFailureStage } from './lib/decide.mjs';
@@ -25,17 +25,21 @@ const planDir = `.agent/plans/issue-${issue}`;
 
 function needsHuman(message) {
   const target = existingPr || issue;
-  addLabels(target, ['needs-human']);
-  comment(target, `${message}\n\n${failureHint('plan', mode)}\n\nRun: ${runUrl()}`);
+  const owner = resolveIssueOwner(issue, { pr: existingPr || undefined });
+  stopForPerson(target, `${message}\n\n${failureHint('plan', mode)}\n\nRun: ${runUrl()}`, { owner, label: 'needs-human' });
   const back = planFailureStage(mode, existingPr);
   if (back) setStage(existingPr, back, labelNames(api(`issues/${existingPr}`)));
 }
 
 function askQuestions() {
-  const mentions = ownersFromEnv().map((name) => `@${name}`).join(' ');
+  // Before the first plan there is no PR, so only an assignee or the default owners can own the issue.
+  const owner = resolveIssueOwner(issue, { pr: existingPr || undefined });
   const questions = plan.questions.map((question, index) => `${index + 1}. ${question}`).join('\n');
-  comment(issue, `<!-- agent-questions -->\n${mentions} The planner needs answers before it can continue.\n\n${questions}\n\nReply with a comment starting \`/answer\`.`);
-  addLabels(issue, ['needs-clarification']);
+  stopForPerson(
+    issue,
+    `<!-- agent-questions -->\nThe planner needs answers before it can continue.\n\n${questions}\n\nReply with a comment starting \`/answer\`.`,
+    { owner, label: 'needs-clarification' },
+  );
 }
 
 function publish() {
@@ -62,6 +66,8 @@ function publish() {
   const gate = planGate({ threshold: config.gates.plan, risk, mode, labels: [...labels, ...labelNames(api(`issues/${issue}`))] });
   console.log(`Plan gate: ${gate.reason}`);
   updateState(pr.number, { ...getState(pr.number), riskPlan: risk, ...(gate.skip ? { skippedPlanGate: true } : {}) });
+  // After the state update above, which would otherwise overwrite the PR assignment this records.
+  const owner = resolveIssueOwner(issue, { pr: pr.number, files });
 
   for (const reply of plan.thread_replies ?? []) {
     api(`pulls/${pr.number}/comments/${reply.comment_id}/replies`, { method: 'POST', body: { body: reply.body } });
@@ -75,7 +81,12 @@ function publish() {
     );
   } else {
     setStage(pr.number, 'stage:plan-review', labels);
-    askForReview(pr.number);
+    stopForPerson(
+      pr.number,
+      `The plan is ready for your review.${config.gates.plan === 'none' ? '' : ` ${gate.reason}`} Approve this PR to start implementation, or request changes to revise the plan.`,
+      { owner },
+    );
+    askForReview(pr.number, owner);
   }
   output('pr', pr.number);
 }

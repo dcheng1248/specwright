@@ -289,7 +289,8 @@ describe('routeEvent: CI', () => {
 
   it('escalates guard failures instead of retrying', () => {
     const actions = ci(['stage:agent-review'], 'failure', { failedJobs: ['agent-guard-core-paths'] });
-    expect(actions).toContainEqual({ type: 'addLabel', label: 'needs-human' });
+    expect(actions).toContainEqual(expect.objectContaining({ type: 'stop', label: 'needs-human' }));
+    expect(actions.find((action) => action.type === 'stop').body).toContain('agent-guard-core-paths');
     expect(types(actions)).not.toContain('runImplement');
   });
 });
@@ -332,7 +333,9 @@ describe('helpers', () => {
   it('gives up after three failed rounds', () => {
     expect(types(failedRound(['review-round:1'], 'review'))).toContain('runImplement');
     const actions = failedRound(['review-round:2'], 'review');
-    expect(actions).toContainEqual({ type: 'addLabel', label: 'needs-human' });
+    expect(actions).toContainEqual(expect.objectContaining({ type: 'stop', label: 'needs-human' }));
+    expect(actions.find((action) => action.type === 'stop').body).toContain('/resume');
+    expect(failedRound(['review-round:2'], 'ci').find((action) => action.type === 'stop').body).toMatch(/^CI failed/);
     expect(types(actions)).not.toContain('runImplement');
   });
 

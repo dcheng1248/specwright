@@ -330,7 +330,7 @@ export function configEnv(config) {
     SCREENSHOTS_SETUP: config.features.screenshots.setup,
     // Whose issues, labels, reviews and commands the pipeline obeys.
     REVIEWERS: config.reviewers.join(','),
-    // Who is asked to review agent PRs. GitHub adds code owners of touched paths itself.
+    // The default owners: an issue's owner when it has no allowed assignee and no module owner applies.
     OWNERS: config.owners.join(','),
     AGENT_RUNNER: config.agent.runner,
     AGENT_LOGIN: config.agent.login,

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { applyActions } from './lib/actions.mjs';
+import { applyActions, resolveIssueOwner } from './lib/actions.mjs';
 import { issueBranch } from './lib/branches.mjs';
 import { issueFromBranch, parseReviewers, routeEvent } from './lib/decide.mjs';
 import { api, apiList, getState, labelNames, prForBranch } from './lib/github.mjs';
@@ -33,7 +33,11 @@ function run(event, raw) {
     pr.progress = { tasksDone, tasksTotal };
   }
   const actions = routeEvent({ ...event, pr, reviewers });
-  applyActions(actions, { issue: issueFromBranch(raw.head.ref), pr: raw.number, labels: pr.labels });
+  if (actions.length === 0) return;
+  const issue = issueFromBranch(raw.head.ref);
+  // Resolved afresh on every routed event, so a reassigned issue hands its PR to the new owner.
+  const owner = resolveIssueOwner(issue, { pr: raw.number });
+  applyActions(actions, { issue, pr: raw.number, labels: pr.labels, owner });
 }
 
 switch (process.env.GITHUB_EVENT_NAME) {
@@ -52,8 +56,10 @@ switch (process.env.GITHUB_EVENT_NAME) {
       issue: { labels },
       reviewers,
     });
-    const pr = actions.length ? prForBranch(issueBranch(issue.number)) : null;
-    applyActions(actions, { issue: issue.number, pr: pr?.number, labels });
+    if (actions.length === 0) break;
+    const pr = prForBranch(issueBranch(issue.number));
+    const owner = resolveIssueOwner(issue.number, { pr: pr?.number });
+    applyActions(actions, { issue: issue.number, pr: pr?.number, labels, owner });
     break;
   }
   case 'pull_request_review': {

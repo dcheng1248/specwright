@@ -2,6 +2,16 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.12
+
+No config change is needed.
+
+### Changes
+- Each issue has an owner: its assignees who are in `owners`, a module's `owners` or `reviewers`; without one, the owners of the modules the agent PR changes; otherwise the default `owners`. An assignee outside those lists is ignored, with one comment on the issue saying who is used instead, since only those people may approve. The owner is worked out again at every step, so reassigning an issue hands it over, even mid-flight. The agent PR is assigned to the owner when it is created and when the owner changes. See "The issue's owner" in `docs/harness/operations.md`.
+- Plan and final review requests go to the issue's owner instead of every default owner. With no assignees and no module owners, that is still the default owners, so nothing changes until you assign issues or set module owners.
+- Every stop that needs a person mentions the owner: the planner's questions, every `needs-human` stop (failed runs, "made no commits" and the other implementation stops, a failed guard check, the third failed round), the plan gate when it isn't skipped, and the final review request. Before, `needs-human` stops mentioned nobody, and when `gates.plan` skipped the plan gate the owner was never asked to review, so a stopped PR could notify nobody. Purely informational comments still mention nobody.
+- The third failed CI or agent review round now posts a comment saying what to do, as other stops do.
+
 ## 0.1.11
 
 ### Changes
