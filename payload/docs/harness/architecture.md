@@ -87,8 +87,10 @@ States are the labels `stage:planning`, `stage:plan-review`, `stage:implementing
 
 While `needs-human` is on, the router ignores CI results.
 
+**Who is told.** Each issue has an owner: its assignees who are owners or reviewers, else the owners of the modules its PR changes, else the default `owners` (`resolveOwner` in `lib/issue-owner.mjs`, pure and tested). Scripts resolve it afresh at each step, so reassigning the issue hands it over, and assign the agent PR to it. Every comment that adds `needs-human` or `needs-clarification`, plus the plan gate and the final review request, goes through `stopForPerson` in `lib/actions.mjs`, which puts the owner's mentions first. Labels alone notify nobody. Review requests go to the owner too. `test/stops.test.mjs` fails if a script adds either label another way.
+
 ## Labels
-- **On issues:** `ready-for-agent` (queue it), `agent:in-progress` (running), `needs-clarification` (waiting for `/answer`), `needs-human`.
+- **On issues:** `ready-for-agent` (queue it), `agent:in-progress` (running), `needs-clarification` (waiting for `/answer`), `needs-human`. The issue's owner is mentioned whenever either of the last two is added.
 - **On PRs:**
   - `stage:*`, `needs-human`, `risk:low|medium|high`
   - `review-round:N`, the failed rounds so far

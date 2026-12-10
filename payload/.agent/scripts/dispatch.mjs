@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { decideDispatch, dispatchSummary, issueFromBranch, parseReviewers, shouldCloseIssue } from './lib/decide.mjs';
+import { resolveIssueOwner } from './lib/actions.mjs';
 import { addLabels, api, apiList, closeIssueCompleted, comment, labelNames, removeLabel, runWorkflow } from './lib/github.mjs';
 
 function finishClosedPr() {
@@ -68,6 +69,8 @@ for (const number of decision.start) {
   addLabels(number, ['agent:in-progress']);
   removeLabel(number, 'ready-for-agent');
   runWorkflow('agent-plan.yml', { issue: String(number), mode: 'new', pr: '' });
+  // Only notes an ignored assignee here; each later step resolves the owner again.
+  resolveIssueOwner(number);
 }
 
 const summary = dispatchSummary(decision, issues);

@@ -35,6 +35,7 @@ flowchart TD
 | A risk rating is wrong | Change the `risk:` label |
 | An issue should go ahead of others, or wait | Add `priority:high` or `priority:low` to it |
 | You want to see an issue's plan even though `gates.plan` would skip it | Add `needs-approval` to the issue before planning |
+| Someone else should own an issue | Assign the issue to them. See "The issue's owner" |
 
 Plan approval never merges. Coding commits dismiss it, so the merge always needs your final approval.
 
@@ -74,11 +75,28 @@ Set in `.agent/config.yml`:
 
 ## Owners and reviewers
 All in `.agent/config.yml`:
-- **`owners`**: the default owners. They own the pipeline's own files and every core path outside a module, and are asked to review each agent PR.
+- **`owners`**: the default owners. They own the pipeline's own files and every core path outside a module, and own each issue that nobody else owns (see below).
 - **A module's `owners`**: approve changes to core paths inside that module. Empty means the default owners.
 - **`reviewers`**: extra people the pipeline listens to.
 
 The pipeline obeys issues, labels, reviews, `/answer` and `/resume` only from owners and reviewers. Anyone on that list can approve a plan. Owners are enforced at merge, through `.github/CODEOWNERS` and branch protection's "require review from code owners".
+
+### The issue's owner
+Each issue has an owner: the person the pipeline asks for reviews and mentions whenever it stops for someone. It is, in order:
+1. The issue's assignees who are in `owners`, a module's `owners` or `reviewers` (case doesn't matter).
+2. Without one, the owners of the modules the agent PR changes. Plans don't count, and before the first plan is published there is no PR, so this step is skipped then.
+3. Otherwise the default `owners`.
+
+An assignee outside those lists is ignored, because only those people may approve. The pipeline says so once on the issue, naming who it uses instead.
+
+**To set or change the owner**, assign the issue to them. The pipeline works the owner out again at every step (dispatch, after the plan, after coding, after the agent review, and when it acts on your review or command), so reassigning hands over the rest of the issue, including a PR that is already open. The agent PR is assigned to the owner when it is created and whenever the owner changes. People you assign to the PR yourself stay assigned.
+
+**Who gets notified.** These comments start with the owner's `@login`s, so GitHub notifies the owner even if they never touched the PR:
+- the planner's questions (`needs-clarification`)
+- every stop with `needs-human`: a failed plan, implementation or review run, a plan that failed its audit twice, "The implementer made no commits" and the other implementation stops, too few helper agents, a failed guard check, and the third failed round
+- the plan gate, when it isn't skipped, and the final review request, which also request the owner's review
+
+Comments that only inform you mention nobody: a skipped plan gate, a raised risk, an issue closed as completed, and replies to the person who just acted, such as "did not start anything". GitHub also notifies anyone watching the repo, assigned, or already taking part in the issue or PR.
 
 `.agent/scripts/codeowners.mjs` writes a marked block at the end of `.github/CODEOWNERS` from the config. Lines above the block are yours and stay as they are. The last matching line wins in CODEOWNERS, so the block's owners apply to the paths it lists. After changing owners, modules or core paths, run `node .agent/scripts/codeowners.mjs print` to review the result and any owners it replaces, then `write`. CI fails while the block is out of date.
 

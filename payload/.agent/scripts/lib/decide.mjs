@@ -179,11 +179,16 @@ export function reviewsToAddress(reviews) {
   return latest ? requests.filter((item) => item.commit_id === latest.commit_id) : [];
 }
 
+/** A failed CI or agent review round: retry, or stop for the owner after the last one. `mode` is `ci` or `review`. */
 export function failedRound(labels, mode) {
   const next = roundOf(labels) + 1;
   const actions = [{ type: 'setRound', round: next }, { type: 'bump', field: 'reviewRounds' }];
   if (next >= MAX_REVIEW_ROUNDS) {
-    return [...actions, { type: 'addLabel', label: 'needs-human' }, { type: 'requestReview' }];
+    const what = mode === 'ci' ? 'CI' : 'Agent review';
+    const body =
+      `${what} failed in round ${next} of ${MAX_REVIEW_ROUNDS}, so the agent stopped retrying and this needs your decision. ` +
+      failureHint('agent review');
+    return [...actions, { type: 'stop', label: 'needs-human', body }, { type: 'requestReview' }];
   }
   return [...actions, { type: 'setStage', stage: 'stage:implementing' }, { type: 'runImplement', mode }];
 }
@@ -195,8 +200,7 @@ function routeCi({ pr, sha, conclusion, failedJobs }) {
   if (conclusion === 'cancelled' || conclusion === 'skipped') return [];
   if (failedJobs.some((job) => GUARD_JOBS.includes(job))) {
     return [
-      { type: 'addLabel', label: 'needs-human' },
-      { type: 'comment', body: `A guard check failed: ${failedJobs.join(', ')}. This needs your decision.` },
+      { type: 'stop', label: 'needs-human', body: `A guard check failed: ${failedJobs.join(', ')}. This needs your decision.` },
       { type: 'requestReview' },
     ];
   }
