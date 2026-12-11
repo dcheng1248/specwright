@@ -9,7 +9,7 @@ export const PR_FIELDS = [
   'issue', 'pr', 'outcome', 'risk_plan', 'risk_after_code', 'risk_final', 'risk_corrected',
   'review_rounds', 'plan_revised', 'code_revised', 'human_edits', 'clarification_questions',
   'total_ms', 'waiting_on_human_ms', 'total_cost_usd', 'trial_would_skip_plan_gate',
-  'trial_would_skip_final_approval', 'skipped_plan_gate',
+  'trial_would_skip_final_approval', 'skipped_plan_gate', 'skipped_code_gate',
 ];
 export const FOLLOWUP_FIELDS = ['type', 'pr', 'linked_pr', 'at'];
 

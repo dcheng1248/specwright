@@ -257,7 +257,7 @@ export function normalizeConfig(raw) {
     target_branch: raw.target_branch,
     merge: { mode: raw.merge?.mode ?? 'auto', method: raw.merge?.method ?? 'squash' },
     plans: raw.plans ?? 'keep',
-    gates: { plan: raw.gates?.plan ?? 'none' },
+    gates: { plan: raw.gates?.plan ?? 'none', code: raw.gates?.code ?? 'none' },
     commands: { setup: raw.commands.setup ?? '', verify: raw.commands.verify, build: raw.commands.build ?? '' },
     spec: {
       architecture: raw.spec.architecture,

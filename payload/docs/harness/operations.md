@@ -35,9 +35,10 @@ flowchart TD
 | A risk rating is wrong | Change the `risk:` label |
 | An issue should go ahead of others, or wait | Add `priority:high` or `priority:low` to it |
 | You want to see an issue's plan even though `gates.plan` would skip it | Add `needs-approval` to the issue before planning |
+| An issue's code can merge without your review | Add `skip-code-review` to the issue. See "Skipping code review" |
 | Someone else should own an issue | Assign the issue to them. See "The issue's owner" |
 
-Plan approval never merges. Coding commits dismiss it, so the merge always needs your final approval.
+Plan approval never merges. Coding commits dismiss it, so the merge always needs your final approval, unless "Skipping code review" applies.
 
 ## Priority
 When a slot is free, dispatch starts the queued `ready-for-agent` issue with the highest priority: `priority:high`, then `priority:medium`, then `priority:low`. An issue without a priority label counts as medium, and with several, the highest counts. Within the same priority, the oldest issue goes first. A blocked issue is skipped, so a lower-priority issue may start before it. Priority never stops a running issue, and adding or changing a priority label doesn't start dispatch by itself: it applies at the next dispatch, when a PR closes, an issue is queued, or on the hourly run. The dispatch run's summary shows each issue's priority.
@@ -51,6 +52,17 @@ The plan gate is always kept for:
 - a plan rated above the threshold
 
 The rating is the plan's `risk:` label when the plan is published. Turn this on once the scorecard's low-risk streak meets the bar in `risk-rules.md`, starting with `low`. The metrics record each skipped plan gate as `skipped_plan_gate`.
+
+## Skipping code review
+By default every PR waits for your final approval. With `gates.code` in `.agent/config.yml` set to `low`, `medium` or `high`, a PR merges without your review when all of these hold once agent review passes:
+- its issue has `skip-code-review`, last added by an owner or reviewer. A label added by anyone else is ignored
+- the PR is rated at or below `gates.code` after coding: the highest of the plan's rating, the path rules and the agent review's rating
+- neither the issue nor the PR has `needs-approval` or `needs-human`
+- you have not requested changes to the code. Once you have (`code-revised`), the PR always comes back to you
+
+The PR gets `skipped:code` and a comment saying why, and the App merges the commit the agent reviewed. With `merge.mode: manual`, no review is requested and the comment asks you to merge it. The metrics record each skip as `skipped_code_gate`.
+
+GitHub won't merge without an approval unless the App may bypass it, so after setting `gates.code` to anything but `none`, re-run `setup-repo.mjs` with `--app-slug <slug>` (the end of the App's page URL, `github.com/apps/<slug>`). That lets the App merge into the target branch without an approval; required checks still apply. Setting `gates.code` back to `none` and re-running `setup-repo.mjs` removes the bypass. If the merge fails, for example because setup wasn't re-run, the PR asks for your review as usual and says why.
 
 ## Failed plan audits
 When the audit rejects a plan, the planner automatically gets one retry with the audit's problems, and a fresh audit checks the result. If that also fails, nothing is published and the issue gets `needs-human` with the last problems. To retry, edit the issue text to clear up the problem (plain comments don't reach the planner), remove `needs-human` and `agent:in-progress`, then add `ready-for-agent`.
@@ -68,6 +80,7 @@ Set in `.agent/config.yml`:
 - **`merge.mode`**: `auto` turns on auto-merge when you approve the final code. `manual` only comments that the PR is ready, and you merge it.
 - **`merge.method`**: `squash`, `merge` or `rebase`.
 - **`gates.plan`**: skip your plan approval by risk. See "Skipping the plan gate" below.
+- **`gates.code`**: skip your final review by risk, for issues labelled `skip-code-review`. See "Skipping code review" below.
 
 - **`plans`**: what happens to `.agent/plans/issue-<N>/` after the PR merges. The plan is on the issue branch for the whole issue, and the squash merge carries it into the target branch. `keep` (the default) leaves it there for good. `remove_merged` has every agent branch delete the plans of other issues in its own `chore: remove the plans of merged issues …` commit, so they leave the target branch when that PR merges. Plans reach the target branch only through merged PRs, so any other issue's plan there is done; the lasting record is the use case and architecture docs and the merged PR. The latest merged plan stays until the next issue starts. The PR description says in one line which plans the branch deletes, and the guards, risk rating and agent review ignore those deletions.
 
@@ -131,7 +144,7 @@ A run killed by the job's time limit saves nothing, because the script never run
 Harness changes are made by you, and GitHub won't let you approve your own PR. Use the admin merge option. `agent-review` does not run on them.
 
 ## Limits of the safeguards
-The implementer can run project commands, so its tool list is a guardrail and not a sandbox. The hard protections are required checks, branch protection, your approvals, and the App having no `workflows` permission.
+The implementer can run project commands, so its tool list is a guardrail and not a sandbox. The hard protections are required checks, branch protection, your approvals, and the App having no `workflows` permission. With `gates.code` on, the App may merge without your approval, so for issues labelled `skip-code-review` the pipeline's own checks stand in for it.
 
 ## Metrics
 The `agent-metrics` branch holds `runs.jsonl`, `prs.jsonl` and `scorecard.md`. It is public, so it holds only numbers and short labels, never prompts, transcripts, code, issue text, comments or secrets.

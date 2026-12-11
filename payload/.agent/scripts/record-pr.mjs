@@ -51,6 +51,7 @@ function prRecord(issue) {
     trial_would_skip_plan_gate: state.riskPlan === 'low',
     trial_would_skip_final_approval: state.riskPlan === 'low' && finalRisk === 'low' && rounds === 0,
     skipped_plan_gate: state.skippedPlanGate === true,
+    skipped_code_gate: state.skippedCodeGate === true,
   });
 }
 
