@@ -19,8 +19,11 @@ plans: keep
 # Human gates the pipeline may skip, by the plan's risk rating: none, low, medium or high.
 # none (the default) always waits for you. low skips your plan approval for low-risk plans, medium for
 # low and medium, high for all. A revision you asked for, and any issue with needs-approval, always waits.
+# code skips your final review the same way, but only for issues an owner or reviewer labels skip-code-review,
+# rated by the PR's risk after coding. Re-run setup-repo.mjs with --app-slug after turning it on or off.
 gates:
   plan: none
+  code: none
 
 commands:
   setup: npm ci                 # installs the project's dependencies; optional

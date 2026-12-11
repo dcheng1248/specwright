@@ -26,7 +26,7 @@ Then the agent login's secret, from `auth.md`. Delete the local key file afterwa
 ```
 GITHUB_REPOSITORY=<repo> node .agent/scripts/setup-repo.mjs --app-id <APP_ID>
 ```
-This reads `.agent/config.yml` and sets labels, variables, the merge method, the `agent-metrics` branch, the target branch and its protection. Add `--protect-default` to also protect the default branch when it differs from the target branch. It is safe to re-run.
+This reads `.agent/config.yml` and sets labels, variables, the merge method, the `agent-metrics` branch, the target branch and its protection. Add `--protect-default` to also protect the default branch when it differs from the target branch. When `gates.code` is on, add `--app-slug <slug>` (the end of the App's page URL) so the App may merge without an approval. It is safe to re-run.
 
 ## 5. Write issues
 Label an issue `ready-for-agent` to queue it. Use GitHub's "blocked by" links for dependencies; a "Blocked by" line in the issue text is ignored. The `mattpocock-skills` plugin's `/grill-me` and `/to-tickets` are one way to write good issues. See `operations.md`.

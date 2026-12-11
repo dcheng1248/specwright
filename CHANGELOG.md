@@ -2,6 +2,16 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.13
+
+### Config changes
+- New optional key `gates.code`: `none`, `low`, `medium` or `high`. Default `none`, which changes nothing. When set, a PR merges without your final review if its issue has the new `skip-code-review` label, last added by an owner or reviewer, and the PR is rated at or below the level after coding. The PR gets `skipped:code` and a comment saying why. Your review is still requested for any issue or PR with `needs-approval` or `needs-human`, and always after you request changes to the code. With `merge.mode: manual`, the comment asks you to merge instead of requesting a review. See "Skipping code review" in `docs/harness/operations.md`.
+- Turning `gates.code` on lets the GitHub App merge into the target branch without an approval: re-run `setup-repo.mjs` with `--app-slug <slug>`, which adds the App to the branch protection's review bypass. Required checks still apply. `setup-repo.mjs` stops if `gates.code` is on and `--app-slug` is missing, and re-running it with `gates.code: none` removes the bypass. Without it the merge fails and the PR asks for your review as before, saying why.
+
+### Changes
+- Re-run `setup-repo.mjs` to create the `skip-code-review` and `skipped:code` labels.
+- The metrics record a skipped final review as `skipped_code_gate` on each closed PR.
+
 ## 0.1.12
 
 No config change is needed.
