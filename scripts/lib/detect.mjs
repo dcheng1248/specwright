@@ -153,7 +153,7 @@ export function detect(files, read, { owner = 'your-login', defaultBranch = 'mai
     high_paths: [],
     models: { planner: 'opus', auditor: '', implementer: '', reviewer: 'opus' },
     agent: { runner: 'claude-code', login: 'api' },
-    features: { metrics: true, screenshots: { enabled: false } },
+    features: { metrics: true, review_manual_pr: 'command', screenshots: { enabled: false } },
   };
   if (config.spec.tests.length === 0) {
     config.spec.tests = ['**/*test*'];
