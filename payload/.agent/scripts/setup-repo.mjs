@@ -67,15 +67,6 @@ for (const [name, value] of Object.entries({ MAX_ACTIVE_ISSUES: '1' })) {
   gh(['variable', 'set', name, '--repo', repo(), '--body', value]);
 }
 
-// Older installs kept reviewers and the login in variables. The config replaces them.
-for (const name of ['AGENT_REVIEWERS', 'CLAUDE_AUTH']) {
-  try {
-    gh(['variable', 'delete', name, '--repo', repo()]);
-  } catch {
-    // Not set.
-  }
-}
-
 const target = config.target_branch;
 const defaultBranch = api(`/repos/${repo()}`).default_branch;
 
