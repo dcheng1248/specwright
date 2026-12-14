@@ -5,7 +5,7 @@ import { REQUIRED_REVIEW_HELPERS, checkHelpers } from './lib/enforce.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { addLabels, api, apiList, comment, gh, getState, labelNames, prFiles, removeLabel, repo, setStage, updateState } from './lib/github.mjs';
 import { loadConfig } from './lib/config.mjs';
-import { SKIPPED_CODE, SKIP_CODE_REVIEW, codeGate, labelAddedBy } from './lib/gates.mjs';
+import { SKIPPED_CODE, SKIP_CODE_REVIEW, codeGate, labelAddedBy, labelEverAdded } from './lib/gates.mjs';
 import { classifyRisk, maxRisk, riskOptions } from './lib/rules.mjs';
 
 const { ISSUE: issue, PR: pr, REVIEWED_SHA: sha, VERDICT: raw, EXECUTION_FILE } = process.env;
@@ -90,6 +90,7 @@ if (verdict.verdict === 'pass') {
         prLabels: labelNames(api(`issues/${pr}`)),
         labeler: labelAddedBy(apiList(`issues/${issue}/events`), SKIP_CODE_REVIEW),
         reviewers: parseReviewers(process.env.CONFIG_REVIEWERS),
+        paused: labelEverAdded(apiList(`issues/${pr}/events`), 'needs-human'),
       });
   console.log(`Code gate: ${gate.reason}`);
   if (gate.skip) skipFinalReview(gate.reason);

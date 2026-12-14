@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateConfig, parseConfig } from '../payload/.agent/scripts/lib/config.mjs';
-import { codeGate, labelAddedBy, planGate } from '../payload/.agent/scripts/lib/gates.mjs';
+import { codeGate, labelAddedBy, labelEverAdded, planGate } from '../payload/.agent/scripts/lib/gates.mjs';
 
 const raw = (gates) => ({
   version: 1,
@@ -90,6 +90,19 @@ describe('labelAddedBy', () => {
   });
 });
 
+describe('labelEverAdded', () => {
+  const event = (kind, name) => ({ event: kind, label: { name }, actor: { login: 'agent' } });
+
+  it('is true once the label was added, even if removed since', () => {
+    expect(labelEverAdded([event('labeled', 'needs-human'), event('unlabeled', 'needs-human')], 'needs-human')).toBe(true);
+  });
+
+  it('is false when the label was never added', () => {
+    expect(labelEverAdded([], 'needs-human')).toBe(false);
+    expect(labelEverAdded([event('labeled', 'bug'), { event: 'commented' }], 'needs-human')).toBe(false);
+  });
+});
+
 describe('codeGate', () => {
   const gate = (extra) =>
     codeGate({ threshold: 'low', risk: 'low', issueLabels: ['skip-code-review'], prLabels: [], labeler: 'alice', reviewers: ['alice', 'bob'], ...extra });
@@ -120,6 +133,13 @@ describe('codeGate', () => {
     expect(gate({ issueLabels: ['skip-code-review', 'needs-approval'] }).skip).toBe(false);
     expect(gate({ prLabels: ['needs-approval'] }).skip).toBe(false);
     expect(gate({ prLabels: ['needs-human'] }).skip).toBe(false);
+  });
+
+  it('keeps the review for a PR that was paused with needs-human, after /resume or Request changes removed it', () => {
+    expect(gate({ paused: true })).toEqual({
+      skip: false,
+      reason: 'The pipeline stopped for you on this PR (`needs-human`), so it comes back to you.',
+    });
   });
 
   it('keeps the review for code you asked to change', () => {
