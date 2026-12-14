@@ -44,12 +44,16 @@ export function labelAddedBy(events, label) {
   return last?.event === 'labeled' ? (last.actor?.login ?? null) : null;
 }
 
+/** Whether `label` was ever added, from an issue's or PR's events (GitHub issue event objects), even if removed since. */
+export const labelEverAdded = (events, label) => events.some((event) => event.event === 'labeled' && event.label?.name === label);
+
 /**
  * Whether a PR that passed agent review merges without your final review. `risk` is its rating after coding,
  * `issueLabels` and `prLabels` the labels now, `labeler` who added `skip-code-review` to the issue (see labelAddedBy),
- * and `reviewers` the logins the pipeline obeys. Returns { skip, reason }.
+ * `reviewers` the logins the pipeline obeys, and `paused` whether the PR ever had `needs-human` (see labelEverAdded).
+ * Returns { skip, reason }.
  */
-export function codeGate({ threshold, risk, issueLabels, prLabels, labeler, reviewers }) {
+export function codeGate({ threshold, risk, issueLabels, prLabels, labeler, reviewers, paused = false }) {
   if (!issueLabels.includes(SKIP_CODE_REVIEW)) return { skip: false, reason: `The issue doesn't have \`${SKIP_CODE_REVIEW}\`.` };
   if (!labeler || !reviewers.some((login) => login.toLowerCase() === labeler.toLowerCase())) {
     return { skip: false, reason: `\`${SKIP_CODE_REVIEW}\` was not added by an owner or reviewer.` };
@@ -57,6 +61,8 @@ export function codeGate({ threshold, risk, issueLabels, prLabels, labeler, revi
   const labels = [...issueLabels, ...prLabels];
   if (labels.includes(NEEDS_APPROVAL)) return { skip: false, reason: `The issue or PR has \`${NEEDS_APPROVAL}\`.` };
   if (labels.includes('needs-human')) return { skip: false, reason: 'The issue or PR has `needs-human`.' };
+  // `/resume` and Request changes remove `needs-human`, so the PR's history is checked too.
+  if (paused) return { skip: false, reason: 'The pipeline stopped for you on this PR (`needs-human`), so it comes back to you.' };
   // A revision answers your review, so you see what came of it.
   if (prLabels.includes(CODE_REVISED)) return { skip: false, reason: 'You asked for changes to this code, so it comes back to you.' };
   if (!within(risk, threshold)) {

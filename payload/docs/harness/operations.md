@@ -58,6 +58,7 @@ By default every PR waits for your final approval. With `gates.code` in `.agent/
 - its issue has `skip-code-review`, last added by an owner or reviewer. A label added by anyone else is ignored
 - the PR is rated at or below `gates.code` after coding: the highest of the plan's rating, the path rules and the agent review's rating
 - neither the issue nor the PR has `needs-approval` or `needs-human`
+- the PR was never paused with `needs-human`. Once the pipeline stopped for you, at any stage, the PR always comes back to you, even after `/resume` or Request changes removed the label
 - you have not requested changes to the code. Once you have (`code-revised`), the PR always comes back to you
 
 The PR gets `skipped:code` and a comment saying why, and the App merges the commit the agent reviewed. With `merge.mode: manual`, no review is requested and the comment asks you to merge it. The metrics record each skip as `skipped_code_gate`.
