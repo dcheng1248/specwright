@@ -55,7 +55,7 @@ function askForFinalReview(note = '') {
   askForReview(pr, owner);
 }
 
-/** Merges the reviewed commit without a human review. Branch protection lets the App bypass reviews only when setup-repo.mjs ran with gates.code on. */
+/** Merges the reviewed commit without a human review. The agent-approval ruleset lets the App bypass the approval only when setup-repo.mjs ran with gates.code on. */
 function skipFinalReview(reason) {
   addLabels(pr, [SKIPPED_CODE]);
   updateState(pr, { skippedCodeGate: true });
@@ -71,8 +71,8 @@ function skipFinalReview(reason) {
     removeLabel(pr, SKIPPED_CODE);
     updateState(pr, { skippedCodeGate: false });
     askForFinalReview(
-      `${reason} But merging failed, so it needs your review after all. If branch protection still requires an approval, ` +
-        're-run `setup-repo.mjs` with `--app-slug` so the App may merge without one (see "Skipping code review" in `docs/harness/operations.md`).\n\n',
+      `${reason} But merging failed, so it needs your review after all. If the \`agent-approval\` ruleset still requires an approval, ` +
+        're-run `setup-repo.mjs` so the App may merge without one (see "Skipping code review" in `docs/harness/operations.md`).\n\n',
     );
   }
 }
