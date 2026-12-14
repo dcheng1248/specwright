@@ -2,6 +2,13 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.17
+
+No config change is needed.
+
+### Changes
+- The `pipeline-doctor` skill is now `harness-doctor`, to match the other `harness-*` skills. Start it with `/specwright:harness-doctor`. `docs/harness/operations.md` and `docs/harness/troubleshooting.md` name the new skill.
+
 ## 0.1.16
 
 ### Config changes
