@@ -1,9 +1,10 @@
-// Safe to re-run. Usage: GITHUB_REPOSITORY=owner/repo node .agent/scripts/setup-repo.mjs --app-id <id> [--app-slug <slug>] [--protect-default]
-// --app-slug is required when gates.code is on: the App then may merge into the target branch without an approval.
+// Safe to re-run. Usage: GITHUB_REPOSITORY=owner/repo node .agent/scripts/setup-repo.mjs --app-id <id> [--protect-default]
+// With gates.code on, the App may merge into the target branch without an approval.
 // Reviewers and owners come from .agent/config.yml, not from repo variables.
 import { folderBranchProblem, ISSUE_BRANCH_FOLDER } from './lib/branches.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { api, apiList, gh, repo } from './lib/github.mjs';
+import { rulesetWrites, rulesets } from './lib/rulesets.mjs';
 import { METRICS_BRANCH, ensureBranch } from './lib/store.mjs';
 
 const optional = (name) => {
@@ -16,7 +17,8 @@ const option = (name) => {
   return value;
 };
 const appId = Number(option('app-id'));
-const appSlug = optional('app-slug');
+// Up to 0.1.13, gates.code needed the App's slug. The rulesets use its ID, so the slug is accepted and ignored.
+if (optional('app-slug')) console.log('Ignoring --app-slug: it is no longer needed, as the rulesets use --app-id.');
 
 // Checks that change nothing come first, so a problem stops the setup before it creates or protects anything.
 // A branch named `agent` blocks every issue branch, agent/issue-<N>, whichever branch the config targets.
@@ -25,12 +27,8 @@ if (apiList(`git/matching-refs/heads/${ISSUE_BRANCH_FOLDER}`).some((ref) => ref.
   process.exit(1);
 }
 const config = loadConfig();
-// The code gate merges without your approval, which branch protection allows only for the App, by its slug.
+// The code gate merges without your approval, so the App may bypass the approval ruleset.
 const skipsCodeReview = config.gates.code !== 'none';
-if (skipsCodeReview && !appSlug) {
-  console.error("gates.code is on, so pass --app-slug <slug>: the App must be allowed to merge without an approval. The slug is the last part of the App's page URL, github.com/apps/<slug>.");
-  process.exit(1);
-}
 
 const LABELS = {
   'ready-for-agent': ['0e8a16', 'Queued for the pipeline'],
@@ -95,43 +93,36 @@ try {
   console.log(`Created ${target} from ${defaultBranch}.`);
 }
 
-api(`branches/${encodeURIComponent(target)}/protection`, {
-  method: 'PUT',
-  body: {
-    required_status_checks: {
-      strict: false,
-      checks: [
-        { context: 'agent-verify' },
-        { context: 'agent-guard-harness' },
-        { context: 'agent-guard-core-paths' },
-        { context: 'agent-review', app_id: appId },
-      ],
-    },
-    enforce_admins: false,
-    required_pull_request_reviews: {
-      required_approving_review_count: 1,
-      require_code_owner_reviews: true,
-      dismiss_stale_reviews: true,
-      // Only for gates.code. Required checks still apply to the App; re-running with gates.code none removes the bypass.
-      bypass_pull_request_allowances: { users: [], teams: [], apps: skipsCodeReview ? [appSlug] : [] },
-    },
-    restrictions: null,
-  },
-});
-console.log(`Protected ${target}.${skipsCodeReview ? ` The App ${appSlug} may merge without an approval, for gates.code.` : ''}`);
-
-// With a separate target branch, the default branch can be protected too: PRs only, with an approval.
+// The merge rules are rulesets, found and updated by name, so re-runs create no duplicates. See lib/rulesets.mjs for
+// why they are not branch protection. Re-running with gates.code none removes the App's bypass.
+// With a separate target branch, --protect-default also protects the default branch: PRs only, with an approval.
 // Moving work from the target branch to it stays a manual PR.
-if (process.argv.includes('--protect-default') && defaultBranch !== target) {
-  api(`branches/${encodeURIComponent(defaultBranch)}/protection`, {
-    method: 'PUT',
-    body: {
-      required_status_checks: null,
-      enforce_admins: false,
-      required_pull_request_reviews: { required_approving_review_count: 1, require_code_owner_reviews: true, dismiss_stale_reviews: true },
-      restrictions: null,
-    },
-  });
-  console.log(`Protected ${defaultBranch}.`);
+const protectDefault = process.argv.includes('--protect-default') && defaultBranch !== target;
+const wanted = rulesets({ target, defaultBranch, appId, skipsCodeReview, protectDefault });
+try {
+  for (const { method, path, body } of rulesetWrites(wanted, apiList('rulesets'))) {
+    api(path, { method, body });
+    console.log(`${method === 'POST' ? 'Created' : 'Updated'} ruleset ${body.name}.`);
+  }
+} catch (error) {
+  if (api(`/repos/${repo()}`).private) {
+    console.error('Could not write the rulesets. Rulesets on a private repo need GitHub Pro, Team or Enterprise: upgrade the plan or make the repo public, then re-run.');
+  }
+  throw error;
+}
+if (skipsCodeReview) console.log(`The App (ID ${appId}) may merge into ${target} without an approval, for gates.code. Required checks still apply.`);
+
+// Up to 0.1.13 these rules were branch protection. Branch protection and rulesets both apply, so its approval rule
+// would still block the App. Removed only now, so the branch is never left without rules.
+for (const branch of protectDefault ? [target, defaultBranch] : [target]) {
+  const protection = `branches/${encodeURIComponent(branch)}/protection`;
+  try {
+    api(protection);
+  } catch {
+    continue; // Not protected.
+  }
+  // Not caught: if this fails, the old approval rule still applies, so setup must not report success.
+  api(protection, { method: 'DELETE' });
+  console.log(`Removed the branch protection on ${branch}: the rulesets replace it.`);
 }
 console.log('Repository setup is complete.');

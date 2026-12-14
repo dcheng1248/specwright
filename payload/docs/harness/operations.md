@@ -62,7 +62,7 @@ By default every PR waits for your final approval. With `gates.code` in `.agent/
 
 The PR gets `skipped:code` and a comment saying why, and the App merges the commit the agent reviewed. With `merge.mode: manual`, no review is requested and the comment asks you to merge it. The metrics record each skip as `skipped_code_gate`.
 
-GitHub won't merge without an approval unless the App may bypass it, so after setting `gates.code` to anything but `none`, re-run `setup-repo.mjs` with `--app-slug <slug>` (the end of the App's page URL, `github.com/apps/<slug>`). That lets the App merge into the target branch without an approval; required checks still apply. Setting `gates.code` back to `none` and re-running `setup-repo.mjs` removes the bypass. If the merge fails, for example because setup wasn't re-run, the PR asks for your review as usual and says why.
+GitHub won't merge without an approval unless the App may bypass it, so after setting `gates.code` to anything but `none`, re-run `setup-repo.mjs`. That adds the App to the bypass list of the target branch's `agent-approval` ruleset, so it may merge a PR without an approval, though not push to the branch directly. The required checks are in the separate `agent-checks` ruleset, which the App can't bypass, so they still apply. Setting `gates.code` back to `none` and re-running `setup-repo.mjs` removes the bypass. If the merge fails, for example because setup wasn't re-run, the PR asks for your review as usual and says why.
 
 ## Failed plan audits
 When the audit rejects a plan, the planner automatically gets one retry with the audit's problems, and a fresh audit checks the result. If that also fails, nothing is published and the issue gets `needs-human` with the last problems. To retry, edit the issue text to clear up the problem (plain comments don't reach the planner), remove `needs-human` and `agent:in-progress`, then add `ready-for-agent`.
@@ -84,7 +84,11 @@ Set in `.agent/config.yml`:
 
 - **`plans`**: what happens to `.agent/plans/issue-<N>/` after the PR merges. The plan is on the issue branch for the whole issue, and the squash merge carries it into the target branch. `keep` (the default) leaves it there for good. `remove_merged` has every agent branch delete the plans of other issues in its own `chore: remove the plans of merged issues …` commit, so they leave the target branch when that PR merges. Plans reach the target branch only through merged PRs, so any other issue's plan there is done; the lasting record is the use case and architecture docs and the merged PR. The latest merged plan stays until the next issue starts. The PR description says in one line which plans the branch deletes, and the guards, risk rating and agent review ignore those deletions.
 
-`setup-repo.mjs` creates the target branch from the default branch if it is missing and protects it. With `--protect-default` it also protects the default branch: PRs only, with an approval.
+`setup-repo.mjs` creates the target branch from the default branch if it is missing and protects it with two rulesets, found and updated by name on each run:
+- **`agent-checks`**: the required checks `agent-verify`, `agent-guard-harness`, `agent-guard-core-paths`, and `agent-review` from the App.
+- **`agent-approval`**: PRs only, with an approval and code owner review; a push dismisses stale approvals. With `gates.code` on, the App may bypass it (see "Skipping code review").
+
+Repository admins may bypass both, as they could with the branch protection that older versions wrote. Re-running `setup-repo.mjs` removes that branch protection, since it would still require an approval alongside the rulesets. With `--protect-default` it also protects the default branch with an `agent-default-approval` ruleset: PRs only, with an approval.
 
 ## Owners and reviewers
 All in `.agent/config.yml`:
@@ -92,7 +96,7 @@ All in `.agent/config.yml`:
 - **A module's `owners`**: approve changes to core paths inside that module. Empty means the default owners.
 - **`reviewers`**: extra people the pipeline listens to.
 
-The pipeline obeys issues, labels, reviews, `/answer` and `/resume` only from owners and reviewers. Anyone on that list can approve a plan. Owners are enforced at merge, through `.github/CODEOWNERS` and branch protection's "require review from code owners".
+The pipeline obeys issues, labels, reviews, `/answer` and `/resume` only from owners and reviewers. Anyone on that list can approve a plan. Owners are enforced at merge, through `.github/CODEOWNERS` and the `agent-approval` ruleset's "require review from code owners".
 
 ### The issue's owner
 Each issue has an owner: the person the pipeline asks for reviews and mentions whenever it stops for someone. It is, in order:
@@ -144,7 +148,7 @@ A run killed by the job's time limit saves nothing, because the script never run
 Harness changes are made by you, and GitHub won't let you approve your own PR. Use the admin merge option. `agent-review` does not run on them.
 
 ## Limits of the safeguards
-The implementer can run project commands, so its tool list is a guardrail and not a sandbox. The hard protections are required checks, branch protection, your approvals, and the App having no `workflows` permission. With `gates.code` on, the App may merge without your approval, so for issues labelled `skip-code-review` the pipeline's own checks stand in for it.
+The implementer can run project commands, so its tool list is a guardrail and not a sandbox. The hard protections are required checks, the target branch's rulesets, your approvals, and the App having no `workflows` permission. With `gates.code` on, the App may merge without your approval, so for issues labelled `skip-code-review` the pipeline's own checks stand in for it.
 
 ## Metrics
 The `agent-metrics` branch holds `runs.jsonl`, `prs.jsonl` and `scorecard.md`. It is public, so it holds only numbers and short labels, never prompts, transcripts, code, issue text, comments or secrets.

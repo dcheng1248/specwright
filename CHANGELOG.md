@@ -2,6 +2,16 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.14
+
+### Breaking changes
+- The target branch's merge rules move from branch protection to two rulesets: `agent-checks` (the required checks) and `agent-approval` (an approval and code owner review, stale approvals dismissed on push). `--protect-default` writes an `agent-default-approval` ruleset instead of branch protection. Re-run `setup-repo.mjs`: it creates or updates the rulesets by name, then removes the old branch protection from those branches, which would otherwise still require an approval. Any other settings you added to that branch protection by hand go with it, so add them to a ruleset if you need them. The rules are otherwise the same, and repository admins may still bypass them.
+- Fixes `gates.code` on repos owned by a personal account. `setup-repo.mjs` failed there with 422 "Only organization repositories can have users and team restrictions", because GitHub allows branch protection's review bypass only in organization repos. Rulesets work in both. With `gates.code` on, the App may bypass `agent-approval` to merge a PR, not to push, and can't bypass `agent-checks`.
+- `--app-slug` is no longer needed: the bypass uses `--app-id`. It is still accepted and ignored.
+
+### Changes
+- On a private repo whose plan has no rulesets, `setup-repo.mjs` says that rulesets need GitHub Pro, Team or Enterprise.
+
 ## 0.1.13
 
 ### Config changes
