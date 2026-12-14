@@ -2,6 +2,14 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.15
+
+No config change is needed.
+
+### Changes
+- Fixes `gates.code` merging a PR without your final review after the pipeline had stopped for you. `/resume` and Request changes remove `needs-human` before the agent review runs again, so once that review passed, a `skip-code-review` PR at or below `gates.code` merged unreviewed. This hit `/resume` after the third failed round, a failed guard check or an unfinished review, and Request changes on an implementation that stopped before every task passed. A PR that ever had `needs-human`, at any stage, now always comes back to you.
+- `setup-repo.mjs` no longer deletes the `AGENT_REVIEWERS` and `CLAUDE_AUTH` repo variables that installs before 0.1.0 used. If an old install still has them, delete them by hand. Nothing reads them.
+
 ## 0.1.14
 
 ### Breaking changes
