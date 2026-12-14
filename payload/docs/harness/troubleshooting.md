@@ -1,6 +1,6 @@
 # Troubleshooting the pipeline
 
-What to do when the pipeline is stuck or a run failed. To see how the parts fit together, read `architecture.md`. For the normal flow, read `operations.md`. To have Claude diagnose a problem locally, run the `pipeline-doctor` skill.
+What to do when the pipeline is stuck or a run failed. To see how the parts fit together, read `architecture.md`. For the normal flow, read `operations.md`. To have Claude diagnose a problem locally, run the `harness-doctor` skill.
 
 ## Where to look
 1. **The latest comment from the App** on the issue or PR. Every pause posts one, with a link to the run.

@@ -1,6 +1,6 @@
 # Operating the pipeline
 
-How the parts fit together: `architecture.md`. When something is stuck or a run failed: `troubleshooting.md`, or run the `pipeline-doctor` skill in Claude Code.
+How the parts fit together: `architecture.md`. When something is stuck or a run failed: `troubleshooting.md`, or run the `harness-doctor` skill in Claude Code.
 
 ## Flow
 ```mermaid
