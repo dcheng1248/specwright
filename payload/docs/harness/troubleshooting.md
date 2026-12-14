@@ -15,6 +15,7 @@ What to do when the pipeline is stuck or a run failed. To see how the parts fit 
 | `/answer` | A comment on the **issue**, starting the comment | Answers the planner's questions and restarts planning |
 | `/replan` | On its own line in your **review summary** on the PR | Plans again from scratch |
 | `/resume` | A comment on the **PR**, starting the comment | Continues a PR paused with `needs-human` at `stage:agent-review` |
+| `/review` | A comment on **your own PR**, starting the comment | Runs the agent review on the PR's latest commit (see "Your own PRs" in `operations.md`) |
 
 Only owners and reviewers in `.agent/config.yml` count. When you post a command from Git Bash with `gh`, set `MSYS_NO_PATHCONV=1` first. Otherwise Git Bash rewrites `/resume` into a Windows path.
 
@@ -34,6 +35,9 @@ Only owners and reviewers in `.agent/config.yml` count. When you post a command 
 | PR: "The implement run failed", or an implementation stopped | A crash, a limit, or a task that kept failing review. Tasks that passed are pushed | Request changes. The router picks `resume`, `plan` or `human` from the saved progress (`operations.md`, "Stopped implementations") |
 | PR at `stage:agent-review`, no `needs-human`, nothing running | CI is still running, or CI ran on an older commit, so the router ignored it | Wait for CI. If it finished on the current head and no review started, rerun the latest CI run on the branch. Its result then reaches the router |
 | PR at `stage:agent-review` with `needs-human`, and you've fixed the cause | The router ignores CI while `needs-human` is set | `/resume` |
+| Your own PR: `/review` got a reply "did not start anything" | The reply says why: `features.review_manual_pr` is `off`, the PR is from a fork, it is an agent PR, or it is closed | Act on the reason. Agent PRs use `/resume` |
+| Your own PR: `/review` got no reply at all | The comment didn't start with `/review`, or came from someone outside the config's owners and reviewers | Comment `/review` again as an owner or reviewer. The router run log shows what it saw |
+| Your own PR into the target branch can't merge: `agent-review` is expected or pending after a push | The check belongs to a commit, so a new push needs a new review. A pending status with no running review means the run was cancelled or never started | Comment `/review`. With `review_manual_pr: auto`, it also runs once CI passes |
 | A run failed in "prepare branch" at `git merge` | The issue branch conflicts with the target branch | Merge the target branch into `agent/issue-<N>` locally, resolve, and push. Then retry as the stage requires: `/resume` in agent review, otherwise request changes |
 | A run failed in "prepare branch": "The harness on agent/issue-<N> differs from <default> in: …" | The issue branch changed the listed harness files | Remove them from `agent/issue-<N>` (`git checkout origin/<default> -- <path>`, or `git rm` for a file the default branch lacks), push, then retry |
 | A run failed in "prepare branch": "The harness on <target> differs from <default> in: …" | The target branch and the default branch differ in the listed files, often after an upgrade merged into only one of them | Merge the default branch into the target branch, then retry |

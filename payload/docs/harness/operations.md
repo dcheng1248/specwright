@@ -37,6 +37,7 @@ flowchart TD
 | You want to see an issue's plan even though `gates.plan` would skip it | Add `needs-approval` to the issue before planning |
 | An issue's code can merge without your review | Add `skip-code-review` to the issue. See "Skipping code review" |
 | Someone else should own an issue | Assign the issue to them. See "The issue's owner" |
+| You opened a PR yourself and want an agent review | Comment `/review` on it. See "Your own PRs" |
 
 Plan approval never merges. Coding commits dismiss it, so the merge always needs your final approval, unless "Skipping code review" applies.
 
@@ -82,6 +83,7 @@ Set in `.agent/config.yml`:
 - **`merge.method`**: `squash`, `merge` or `rebase`.
 - **`gates.plan`**: skip your plan approval by risk. See "Skipping the plan gate" below.
 - **`gates.code`**: skip your final review by risk, for issues labelled `skip-code-review`. See "Skipping code review" below.
+- **`features.review_manual_pr`**: when PRs you open yourself get an agent review: `command` (default), `auto` or `off`. See "Your own PRs" below.
 
 - **`plans`**: what happens to `.agent/plans/issue-<N>/` after the PR merges. The plan is on the issue branch for the whole issue, and the squash merge carries it into the target branch. `keep` (the default) leaves it there for good. `remove_merged` has every agent branch delete the plans of other issues in its own `chore: remove the plans of merged issues …` commit, so they leave the target branch when that PR merges. Plans reach the target branch only through merged PRs, so any other issue's plan there is done; the lasting record is the use case and architecture docs and the merged PR. The latest merged plan stays until the next issue starts. The PR description says in one line which plans the branch deletes, and the guards, risk rating and agent review ignore those deletions.
 
@@ -146,7 +148,16 @@ Progress is kept in the PR's bookkeeping comment. Requesting changes then picks 
 A run killed by the job's time limit saves nothing, because the script never runs.
 
 ## Your own PRs
-Harness changes are made by you, and GitHub won't let you approve your own PR. Use the admin merge option. `agent-review` does not run on them.
+A PR you open yourself, from a branch in this repo into any base branch, can get the same agent review as agent PRs: both review skills, against its base branch. Set when it runs with `features.review_manual_pr` in `.agent/config.yml`:
+- **`command`** (the default): an owner or reviewer comments `/review` on the PR.
+- **`auto`**: also after CI passes, for PRs by owners or reviewers that aren't drafts. `/review` still works.
+- **`off`**: never. `/review` replies that it is off.
+
+PRs from forks are never reviewed, because the review runs with the pipeline's credentials. `/review` replies with the reason when it starts nothing.
+
+The review sets the `agent-review` check on the commit it reviewed (pending while it runs) and posts one comment: the findings, or a pass with any minor notes. It changes nothing else: no labels, rounds or fixes. To act on findings, push a fix and run `/review` again. There is no plan, so the spec is the PR's description and the issues it closes (`Closes #N`), when written by owners or reviewers. The review uses the default branch's skills, rules and config, so a PR that changes them is reviewed against the current ones. It never runs the PR's code, so there are no screenshots.
+
+On PRs into the target branch, `agent-checks` requires `agent-review`, so each new push needs a new review before it can merge. Your own approval still can't count, so with no other owner you still use the admin merge option, now after a recorded review.
 
 ## Limits of the safeguards
 The implementer can run project commands, so its tool list is a guardrail and not a sandbox. The hard protections are required checks, the target branch's rulesets, your approvals, and the App having no `workflows` permission. With `gates.code` on, the App may merge without your approval, so for issues labelled `skip-code-review` the pipeline's own checks stand in for it.

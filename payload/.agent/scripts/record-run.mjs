@@ -19,7 +19,8 @@ try {
   const startedAt = summary.duration_ms === null ? STARTED_AT : new Date(Date.now() - summary.duration_ms).toISOString();
   appendLines('runs.jsonl', [
     makeRecord(RUN_FIELDS, {
-      issue: Number(ISSUE),
+      // A manual PR review has no issue.
+      issue: ISSUE ? Number(ISSUE) : null,
       pr: PR ? Number(PR) : null,
       stage: STAGE_NAME,
       round: PR ? roundOf(labelNames(api(`pulls/${PR}`))) : 0,

@@ -23,6 +23,7 @@ flowchart LR
     answer["comment /answer on the issue"]
     review["review the PR"]
     resume["comment /resume on the PR"]
+    manual["comment /review on your own PR"]
   end
   subgraph wf["Workflows"]
     dispatch["agent-dispatch.yml (also hourly)"]
@@ -32,12 +33,15 @@ flowchart LR
     agentreview["agent-review.yml: agent review on Opus"]
     ci["agent-ci.yml: verify, agent-guard-harness, agent-guard-core-paths"]
     metrics["agent-metrics.yml"]
+    prreview["agent-pr-review.yml: review of your own PR"]
   end
   label --> dispatch
   dispatch -->|"starts an issue"| plan
   answer --> router
   review --> router
   resume --> router
+  manual --> router
+  router -->|"/review, or CI passed with review_manual_pr: auto"| prreview
   router -->|"plan approved, or changes requested"| implement
   router -->|"/replan, or changes on the plan"| plan
   implement -->|"pushes commits"| ci
@@ -50,12 +54,13 @@ flowchart LR
 ```
 
 - **`agent-dispatch.yml`** (`dispatch.mjs`) starts queued issues within `MAX_ACTIVE_ISSUES` and respects "blocked by" links. When a PR closes, it frees the issue's slot, and if the PR merged into the target branch, it closes the issue as completed.
-- **`agent-router.yml`** (`route.mjs` → `routeEvent` in `lib/decide.mjs`) turns your reviews, labels, `/answer` and `/resume` comments, and finished CI runs into the next step. It ignores people outside the config's reviewer list (see "Owners and reviewers" in `operations.md`).
+- **`agent-router.yml`** (`route.mjs` → `routeEvent` in `lib/decide.mjs`) turns your reviews, labels, `/answer`, `/resume` and `/review` comments, and finished CI runs into the next step. It ignores people outside the config's reviewer list (see "Owners and reviewers" in `operations.md`).
 - **`agent-plan.yml`**: the planner writes `brief.md`, `tasks.md` and doc changes, and a fresh auditor checks them. On an audit failure the planner retries once. `after-plan.mjs` opens or updates the draft PR, or posts the questions.
 - **`agent-implement.yml`**: the implementer works task by task, with helper agents. `after-implement.mjs` pushes what passed review and moves the PR to agent review.
 - **`agent-review.yml`**: screenshots, then the agent review. `after-review.mjs` posts findings and starts another round, or moves the PR to your final review.
 - **`agent-ci.yml`**: the config's `setup` and `verify` commands, `check-config` and `check-ids`, plus two guards. `agent-guard-harness` fails an agent PR that touches the harness. `agent-guard-core-paths` fails one that changes a core path its brief didn't declare.
 - **`agent-metrics.yml`** (`record-pr.mjs`) records each closed PR on the `agent-metrics` branch.
+- **`agent-pr-review.yml`**: the agent review of a PR you opened yourself (see "Your own PRs" in `operations.md`). `prepare-pr.mjs` checks out the commit to review and puts the default branch's `.claude`, `.agent`, `CLAUDE.md` and `AGENTS.md` in the working tree, so a PR can't change the rules that review it. It never runs the PR's code. `after-manual-review.mjs` sets the `agent-review` status and posts one comment.
 
 ## PR stages
 Each agent PR carries exactly one `stage:` label. `needs-human` is added on top of a stage and pauses it.

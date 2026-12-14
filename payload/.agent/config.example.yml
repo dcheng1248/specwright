@@ -92,6 +92,10 @@ agent:
 
 features:
   metrics: true
+  # Agent review for PRs you open yourself, from branches in this repo (never forks), into any base branch.
+  # command (default): an owner or reviewer comments /review on the PR. auto: also after CI passes, for PRs
+  # by owners or reviewers that aren't drafts. off: never. On PRs into target_branch, the merge needs it.
+  review_manual_pr: command
   screenshots:
     enabled: false
     dist: packages/web/dist                  # the static build to serve

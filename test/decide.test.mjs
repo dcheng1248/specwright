@@ -406,3 +406,61 @@ describe('shouldCloseIssue', () => {
     expect(shouldCloseIssue({ ...base, merged: false, issueState: null })).toBe(false);
   });
 });
+
+describe('routeEvent: manual PR review', () => {
+  const manual = (extra = {}) => ({ isAgent: false, isFork: false, open: true, draft: false, author: 'owner', labels: [], headSha: 'head', ...extra });
+  const command = (extra = {}) =>
+    routeEvent({ kind: 'review-command', actor: 'owner', body: '/review', reviewers, mode: 'command', pr: manual(), ...extra });
+  const ci = (extra = {}) =>
+    routeEvent({ kind: 'manual-ci', sha: 'head', conclusion: 'success', reviewers, mode: 'auto', pr: manual(), ...extra });
+  const reply = (actions) => {
+    expect(types(actions)).toEqual(['comment']);
+    return actions[0].body;
+  };
+
+  it('starts a review of the head commit on /review, in command and auto mode', () => {
+    expect(command()).toEqual([{ type: 'runManualReview', sha: 'head' }]);
+    expect(command({ mode: 'auto' })).toEqual([{ type: 'runManualReview', sha: 'head' }]);
+    expect(command({ body: '  /review please' })).toEqual([{ type: 'runManualReview', sha: 'head' }]);
+  });
+
+  it('reviews drafts and PRs by anyone on /review from an owner or reviewer', () => {
+    expect(types(command({ pr: manual({ draft: true, author: 'stranger' }) }))).toEqual(['runManualReview']);
+  });
+
+  it('explains why /review started nothing', () => {
+    expect(reply(command({ mode: 'off' }))).toContain('`features.review_manual_pr` is `off`');
+    expect(reply(command({ pr: manual({ isFork: true }) }))).toContain('fork');
+    expect(reply(command({ pr: manual({ isAgent: true }) }))).toContain('/resume');
+    expect(reply(command({ pr: manual({ open: false }) }))).toContain('closed');
+  });
+
+  it('ignores strangers and other comments', () => {
+    expect(command({ actor: 'stranger' })).toEqual([]);
+    expect(command({ body: 'please /review' })).toEqual([]);
+    expect(command({ body: '/reviewing' })).toEqual([]);
+  });
+
+  it('starts a review after CI passes only in auto mode', () => {
+    expect(ci()).toEqual([{ type: 'runManualReview', sha: 'head' }]);
+    expect(ci({ mode: 'command' })).toEqual([]);
+    expect(ci({ mode: 'off' })).toEqual([]);
+  });
+
+  it('skips CI results that are not a pass on the head commit', () => {
+    expect(ci({ conclusion: 'failure' })).toEqual([]);
+    expect(ci({ sha: 'old' })).toEqual([]);
+  });
+
+  it('skips drafts, forks, agent PRs, closed PRs and other authors after CI', () => {
+    expect(ci({ pr: manual({ draft: true }) })).toEqual([]);
+    expect(ci({ pr: manual({ isFork: true }) })).toEqual([]);
+    expect(ci({ pr: manual({ isAgent: true }) })).toEqual([]);
+    expect(ci({ pr: manual({ open: false }) })).toEqual([]);
+    expect(ci({ pr: manual({ author: 'stranger' }) })).toEqual([]);
+  });
+
+  it('leaves agent PR CI to the agent pipeline', () => {
+    expect(routeEvent({ kind: 'ci', pr: manual(), sha: 'head', conclusion: 'success', failedJobs: [] })).toEqual([]);
+  });
+});

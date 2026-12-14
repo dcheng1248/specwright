@@ -237,8 +237,41 @@ function routeResume({ pr, actor, body, reviewers, headCi }) {
   }];
 }
 
+const hasReview = (body = '') => /^\s*\/review\b/.test(body);
+
+/**
+ * Why a PR can't get a manual agent review, or null if it can. Any base branch qualifies; the head must be in this repo,
+ * because the review runs with the pipeline's credentials.
+ */
+function manualReviewProblem(pr) {
+  if (pr.isAgent) {
+    return 'this is an agent PR, which the pipeline reviews itself. To rerun its agent review, comment `/resume` while it is paused at `stage:agent-review`.';
+  }
+  if (pr.isFork) return 'the PR comes from a fork. Only PRs from branches in this repo are reviewed, because the review runs with the pipeline\'s credentials.';
+  if (!pr.open) return 'the PR is closed.';
+  return null;
+}
+
+/** `/review` on a PR you opened yourself. `mode` is `features.review_manual_pr`. */
+function routeReviewCommand({ pr, actor, body, reviewers, mode }) {
+  if (!hasReview(body) || !isReviewer(actor, reviewers)) return [];
+  const reply = (why) => [{ type: 'comment', body: `\`/review\` did not start anything: ${why}` }];
+  if (mode === 'off') return reply('`features.review_manual_pr` is `off` in `.agent/config.yml`.');
+  const problem = manualReviewProblem(pr);
+  return problem ? reply(problem) : [{ type: 'runManualReview', sha: pr.headSha }];
+}
+
+/** CI finished on a PR that isn't an agent PR. With `features.review_manual_pr: auto`, a pass starts the review. */
+function routeManualCi({ pr, sha, conclusion, reviewers, mode }) {
+  if (mode !== 'auto' || conclusion !== 'success' || sha !== pr.headSha) return [];
+  if (manualReviewProblem(pr) || pr.draft || !isReviewer(pr.author, reviewers)) return [];
+  return [{ type: 'runManualReview', sha }];
+}
+
 export function routeEvent(event) {
   const { kind, actor, reviewers } = event;
+  if (kind === 'review-command') return routeReviewCommand(event);
+  if (kind === 'manual-ci') return routeManualCi(event);
   if (kind === 'answer') {
     const { issue, body } = event;
     const ready =

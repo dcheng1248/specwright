@@ -17,6 +17,8 @@ Run both in the foreground: never set `run_in_background`. This run ends when yo
 3. **Spec helper.** Give it the same diff command and commit list, plus the spec: `.agent-run/context.md`, `.agent/plans/issue-<N>/brief.md` and `tasks.md`, the affected modules' use case files, and the architecture docs (all named in `.agent/config.yml`). Use that file's Spec brief.
 4. Wait for both. Turn their reports into findings for the combined verdict.
 
+**A PR a person opened.** When `.agent-run/context.md` says `Mode: manual-review`, `<target>` is the base branch it names, not `target_branch`. There is no `brief.md` or `tasks.md`: the spec helper's spec is the context file, plus the use case and architecture docs. A missing plan is not a finding. Such a PR may change the harness (`.github`, `.claude`, `.agent`, `CLAUDE.md`, `AGENTS.md`); review those changes like any code. The working tree has the default branch's copies of those files, so tell both helpers to read the PR's versions with `git show HEAD:<path>`.
+
 ## Overrides
 - Nobody can answer questions, so never ask. Do not use an issue tracker.
 - Change nothing, and do not post anything.

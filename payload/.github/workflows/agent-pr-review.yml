@@ -1,0 +1,90 @@
+name: Agent PR review
+# The agent review of a PR you opened yourself, started by the router on `/review` or, with
+# features.review_manual_pr: auto, after CI passes. Only for PRs from branches in this repo. It never runs the PR's code.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        required: true
+        type: string
+      sha:
+        description: The commit to review, which the router marked pending
+        required: true
+        type: string
+concurrency:
+  group: agent-pr-${{ inputs.pr }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  id-token: write
+env:
+  PR: ${{ inputs.pr }}
+  SHA: ${{ inputs.sha }}
+  MODE: manual-review
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      # The checkout is the default branch. The review runs this copy of the harness, so a PR cannot change it.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "GH_TOKEN=$GH_TOKEN"
+            echo "STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "HARNESS=$RUNNER_TEMP/harness"
+          } >> "$GITHUB_ENV"
+          cp -r .agent "$RUNNER_TEMP/harness"
+      - uses: ./.github/actions/agent-setup
+        with:
+          dir: ${{ env.HARNESS }}
+      - id: prepare
+        run: node "$HARNESS/scripts/prepare-pr.mjs"
+      - run: node "$HARNESS/scripts/gather-context.mjs"
+      - id: agent
+        uses: ./.github/actions/agent-run
+        with:
+          prompt: >-
+            Review PR ${{ inputs.pr }} on this branch against origin/${{ steps.prepare.outputs.base }}. This is a PR a person opened,
+            not an agent PR: there is no plan, brief or tasks, and the spec is the PR description and linked issues in .agent-run/context.md.
+            Use the harness-review-code skill and the harness-review-against-docs skill, then return one combined verdict.
+            In the working tree, .claude, .agent, CLAUDE.md and AGENTS.md are the default branch's copies, which are the rules to review against.
+            Read the PR's own versions of those files with git show HEAD:<path>.
+          schema: .agent/schemas/review.json
+          tools: Read,Glob,Grep,Skill,Task,Agent,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Bash(ls:*)
+          model: ${{ env.CONFIG_MODEL_REVIEWER }}
+          token: ${{ steps.app.outputs.token }}
+          app-slug: ${{ steps.app.outputs.app-slug }}
+          oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: always() && steps.agent.outcome != 'skipped'
+        run: node "$HARNESS/scripts/record-run.mjs"
+        env:
+          STAGE_NAME: manual review
+          RESULT: ${{ steps.agent.outcome }}
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution-file }}
+      - run: node "$HARNESS/scripts/after-manual-review.mjs"
+        env:
+          REVIEWED_SHA: ${{ inputs.sha }}
+          VERDICT: ${{ steps.agent.outputs.structured-output }}
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution-file }}
+      - if: failure()
+        run: |
+          if [ -z "${HARNESS:-}" ]; then HARNESS=.agent; export GH_TOKEN="$APP_TOKEN"; fi
+          node "$HARNESS/scripts/report-failure.mjs"
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          STAGE_NAME: manual review
+          REVIEWED_SHA: ${{ inputs.sha }}
