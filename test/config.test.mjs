@@ -26,11 +26,17 @@ describe('config', () => {
     expect(validateConfig(parse(readFileSync('payload/.agent/config.example.yml', 'utf8')))).toEqual([]);
   });
 
+  it.each(['off', 'command', 'auto'])('accepts review_manual_pr: %s', (mode) => {
+    const raw = minimal();
+    raw.features = { review_manual_pr: mode };
+    expect(parseConfig(JSON.stringify(raw)).features.review_manual_pr).toBe(mode);
+  });
+
   it('fills in defaults', () => {
     const config = parseConfig(JSON.stringify(minimal()));
     expect(config.merge).toEqual({ mode: 'auto', method: 'squash' });
     expect(config.modules[0]).toMatchObject({ code: 'APP', owners: ['alice'], depends_on: [], architecture: null });
-    expect(config.features).toMatchObject({ metrics: true, screenshots: { enabled: false } });
+    expect(config.features).toMatchObject({ metrics: true, review_manual_pr: 'command', screenshots: { enabled: false } });
     expect(config.models.planner).toBe('');
   });
 
@@ -79,6 +85,8 @@ describe('config', () => {
     ['a backend_timeout as text', (raw) => withShots(raw, { backend: 'x', backend_ready: 'localhost:1', backend_timeout: '60' }), BAD_TIMEOUT],
     ['an entry that is a full URL', (raw) => withShots(raw, { entry: 'https://example.com/' }), BAD_ENTRY],
     ['an entry that is not text', (raw) => withShots(raw, { entry: 3 }), BAD_ENTRY],
+    ['an unknown review_manual_pr mode', (raw) => (raw.features = { review_manual_pr: 'always' }), 'features.review_manual_pr must be one of off, command, auto'],
+    ['review_manual_pr as a flag', (raw) => (raw.features = { review_manual_pr: true }), 'features.review_manual_pr must be one of off, command, auto'],
   ])('rejects %s', (_, change, message) => {
     const raw = minimal();
     change(raw);
@@ -130,6 +138,7 @@ describe('config environment', () => {
     expect(env).toContain('CONFIG_MODEL_IMPLEMENTER=\n');
     expect(env).toContain('CONFIG_SCREENSHOTS=true\n');
     expect(env).toContain('CONFIG_PLANS=keep\n');
+    expect(env).toContain('CONFIG_REVIEW_MANUAL_PR=command\n');
   });
 
   it('refuses a value that would break the env file', () => {

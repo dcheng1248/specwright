@@ -16,6 +16,8 @@ const MERGE_METHODS = ['squash', 'merge', 'rebase'];
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 /** What happens to merged issues' plans: kept on the target branch, or removed by the next issue branch. */
 export const PLAN_MODES = ['keep', 'remove_merged'];
+/** When manual PRs get an agent review: never, on a `/review` comment, or also after CI passes. */
+export const MANUAL_REVIEW_MODES = ['off', 'command', 'auto'];
 /** Agent tools with an adapter in .github/actions/agent-run. */
 const RUNNERS = ['claude-code'];
 /** How the agent signs in, with the non-secret settings each needs. Secrets stay in GitHub secrets. */
@@ -192,6 +194,12 @@ export function validateConfig(raw) {
     }
   }
 
+  const manualReview = raw.features?.review_manual_pr;
+  need(
+    manualReview === undefined || MANUAL_REVIEW_MODES.includes(manualReview),
+    `features.review_manual_pr must be one of ${MANUAL_REVIEW_MODES.join(', ')}`,
+  );
+
   const screenshots = raw.features?.screenshots;
   if (screenshots?.enabled) {
     need(typeof screenshots.dist === 'string', 'features.screenshots.dist must be the build output folder');
@@ -281,6 +289,7 @@ export function normalizeConfig(raw) {
     },
     features: {
       metrics: raw.features?.metrics ?? true,
+      review_manual_pr: raw.features?.review_manual_pr ?? 'command',
       screenshots: {
         enabled: screenshots.enabled ?? false,
         dist: screenshots.dist ?? '',
@@ -326,6 +335,7 @@ export function configEnv(config) {
     MODEL_IMPLEMENTER: config.models.implementer,
     MODEL_REVIEWER: config.models.reviewer,
     METRICS: String(config.features.metrics),
+    REVIEW_MANUAL_PR: config.features.review_manual_pr,
     SCREENSHOTS: String(config.features.screenshots.enabled),
     SCREENSHOTS_SETUP: config.features.screenshots.setup,
     // Whose issues, labels, reviews and commands the pipeline obeys.

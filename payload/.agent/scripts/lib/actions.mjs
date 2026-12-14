@@ -131,6 +131,11 @@ export function applyActions(actions, { issue, pr, labels, owner: known = null }
       case 'runReview':
         runWorkflow('agent-review.yml', { issue: String(issue), pr: String(pr) });
         break;
+      case 'runManualReview':
+        // Shows the review on the PR at once. The required check stays pending until the review sets it.
+        setCommitStatus(action.sha, 'pending', 'Agent review running');
+        runWorkflow('agent-pr-review.yml', { pr: String(pr), sha: action.sha });
+        break;
       case 'enableAutoMerge':
         if (process.env.CONFIG_MERGE_MODE === 'manual') {
           comment(pr, 'Approved. Merging is manual in `.agent/config.yml`, so merge this PR when you are ready.');

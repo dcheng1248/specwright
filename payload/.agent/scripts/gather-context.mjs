@@ -2,12 +2,37 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { parseReviewers, reviewsToAddress } from './lib/decide.mjs';
+import { FINDINGS_MARKER } from './lib/findings.mjs';
 import { api, apiList, getState, repo } from './lib/github.mjs';
+import { linkedIssues, manualContext } from './lib/manual-context.mjs';
 
 const { ISSUE: issueNumber, PR: prNumber, MODE: mode } = process.env;
 const reviewers = parseReviewers(process.env.CONFIG_REVIEWERS);
 const allowed = (user) => reviewers.includes(user.login.toLowerCase());
 const isBot = (item) => item.user.type === 'Bot';
+
+if (mode === 'manual-review') {
+  // A PR you opened yourself: no issue or plan, so the spec is its description and the issues it closes.
+  const pr = api(`pulls/${prNumber}`);
+  const issues = [];
+  for (const number of linkedIssues(pr.body ?? '')) {
+    try {
+      const item = api(`issues/${number}`);
+      if (!item.pull_request) issues.push({ number, title: item.title, body: item.body, author: item.user.login });
+    } catch {
+      console.log(`Could not read linked issue #${number}, so it is left out.`);
+    }
+  }
+  const context = manualContext({
+    pr: { number: pr.number, title: pr.title, body: pr.body, author: pr.user.login, base: pr.base.ref },
+    issues,
+    allowed: (login) => allowed({ login }),
+  });
+  mkdirSync('.agent-run', { recursive: true });
+  writeFileSync('.agent-run/context.md', context);
+  process.exit(0);
+}
+
 const parts = [`# Run context\n\nMode: ${mode}`];
 
 const issue = api(`issues/${issueNumber}`);
@@ -40,7 +65,7 @@ if (prNumber) {
     }
   }
   if (mode === 'review') {
-    const findings = apiList(`issues/${prNumber}/comments`).filter((item) => isBot(item) && item.body.startsWith('<!-- agent-findings -->')).at(-1);
+    const findings = apiList(`issues/${prNumber}/comments`).filter((item) => isBot(item) && item.body.startsWith(FINDINGS_MARKER)).at(-1);
     if (findings) parts.push(`## Agent review findings\n\n${findings.body}`);
   }
   if (mode === 'ci') {

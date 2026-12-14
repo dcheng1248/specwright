@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { applyActions, askForReview, resolveIssueOwner, runUrl, setCommitStatus, stopForPerson } from './lib/actions.mjs';
 import { failedRound, failureHint, parseReviewers } from './lib/decide.mjs';
 import { REQUIRED_REVIEW_HELPERS, checkHelpers } from './lib/enforce.mjs';
+import { FINDINGS_MARKER, formatFindings } from './lib/findings.mjs';
 import { summarizeExecution } from './lib/metrics.mjs';
 import { addLabels, api, apiList, comment, gh, getState, labelNames, prFiles, removeLabel, repo, setStage, updateState } from './lib/github.mjs';
 import { loadConfig } from './lib/config.mjs';
@@ -97,9 +98,6 @@ if (verdict.verdict === 'pass') {
   else askForFinalReview();
 } else {
   setCommitStatus(sha, 'failure', 'Agent review found problems');
-  const findings = (verdict.findings ?? [])
-    .map((item) => `- **${item.severity} / ${item.axis}** \`${item.file ?? 'general'}\`: ${item.summary}`)
-    .join('\n');
-  comment(pr, `<!-- agent-findings -->\nAgent review found problems.\n\n${findings}`);
+  comment(pr, `${FINDINGS_MARKER}\nAgent review found problems.\n\n${formatFindings(verdict.findings)}`);
   applyActions(failedRound(labels, 'review'), { issue: Number(issue), pr: Number(pr), labels, owner });
 }

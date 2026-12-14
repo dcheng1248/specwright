@@ -1,8 +1,18 @@
 import { resolveIssueOwner, runUrl, setCommitStatus, stopForPerson } from './lib/actions.mjs';
 import { failureHint, planFailureStage } from './lib/decide.mjs';
-import { labelNames, api, setStage } from './lib/github.mjs';
+import { comment, labelNames, api, setStage } from './lib/github.mjs';
 
 const { ISSUE: issue, PR: pr, STAGE_NAME: stage, REVIEWED_SHA: sha, MODE: mode } = process.env;
+
+if (!issue) {
+  // A manual PR review: no issue, owner or needs-human. after-manual-review.mjs may already have said what failed.
+  if (!process.env.REVIEW_REPORTED) {
+    comment(pr, `The agent review run failed, so the \`agent-review\` check failed. Comment \`/review\` to try again.\n\nRun: ${runUrl()}`);
+  }
+  if (sha) setCommitStatus(sha, 'failure', 'Agent review did not finish');
+  process.exit(0);
+}
+
 const target = pr || issue;
 const labels = labelNames(api(`issues/${target}`));
 if (!labels.includes('needs-human')) {

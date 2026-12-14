@@ -9,6 +9,8 @@ Change nothing and post nothing. The target branch is `target_branch` in `.agent
 
 Ignore deleted `.agent/plans/issue-<M>/` folders of other issues: the pipeline removes merged issues' plans itself (`plans: remove_merged`).
 
+**A PR a person opened.** When `.agent-run/context.md` says `Mode: manual-review`, `<target>` is the base branch it names. There is no brief, so skip rule 4 and check instead that the change does nothing important the PR description doesn't mention. There are no screenshots, so skip rule 7. Harness changes are allowed; check them against the docs like any code, reading the PR's versions with `git show HEAD:<path>`.
+
 Report `important` or higher if:
 1. Code behaves differently from the architecture docs or a module's use case file, or a module depends on a module outside its `depends_on` in the config.
 2. Data flow or class diagrams no longer match the code.

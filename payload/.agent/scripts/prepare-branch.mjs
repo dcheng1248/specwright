@@ -2,10 +2,11 @@
 // branch's harness matches the default branch's, removes merged issues' plans if the config says so, and links the
 // harness's dependencies into .agent/node_modules. Runs from the copy in $HARNESS, so a branch cannot change it.
 // Needs ISSUE, HARNESS, CONFIG_TARGET_BRANCH and DEFAULT_BRANCH; reads CONFIG_PLANS.
-import { appendFileSync, lstatSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { folderBranchProblem, ISSUE_BRANCH_FOLDER, issueBranch } from './lib/branches.mjs';
 import { git } from './lib/github.mjs';
+import { linkHarnessModules } from './lib/harness-link.mjs';
 import { otherPlanIssues, PLANS_DIR, removalMessage } from './lib/plans.mjs';
 import { DEPENDENCY_LINK as LINK } from './lib/rules.mjs';
 
@@ -102,12 +103,5 @@ if (process.env.CONFIG_PLANS === 'remove_merged') {
   }
 }
 
-// Lets agents run the harness checks, such as check-ids, in the working tree.
-const current = lstatSync(LINK, { throwIfNoEntry: false });
-if (!(current?.isDirectory() && !current.isSymbolicLink())) {
-  // Removes an old link, or the plain file a committed link becomes where links are off. Never follows a link.
-  rmSync(LINK, { recursive: true, force: true });
-  // The 'junction' type matters only on Windows, where it needs no extra rights.
-  symlinkSync(join(harness, 'node_modules'), LINK, 'junction');
-}
+linkHarnessModules(harness);
 console.log(`On ${branch}, with ${targetBranch} merged in and the harness matching ${defaultBranch}.`);

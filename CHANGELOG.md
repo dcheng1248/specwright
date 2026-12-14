@@ -2,6 +2,17 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.16
+
+### Config changes
+- New optional key `features.review_manual_pr`: `off`, `command` or `auto`. Default `command`. PRs you open yourself, from branches in this repo into any base branch, can now get the agent review: an owner or reviewer comments `/review` on the PR. `auto` also runs it after CI passes, for PRs by owners or reviewers that aren't drafts. `off` turns it off. Forks are never reviewed. See "Your own PRs" in `docs/harness/operations.md`.
+
+### Changes
+- With the default `command`, nothing runs until someone comments `/review`. The review sets the `agent-review` check on the commit it reviewed and posts one comment with the findings, or a pass with any minor notes. It adds no labels and makes no fixes. On PRs into the target branch, `agent-checks` already required `agent-review`, so a passing review now satisfies it. Your own approval still can't count, so with no other owner you still use the admin merge.
+- The review compares the PR with its own base branch, uses the default branch's skills, rules and config, and never runs the PR's code, so there are no screenshots. The spec is the PR description and the issues it closes, when written by owners or reviewers.
+- `/specwright:harness-configure` now also asks about `features.review_manual_pr`, `medium_paths` and `high_paths`, `models`, `features.metrics`, and the use case ID pattern, each with a recommendation. Before, these kept the drafted values without a question.
+- New workflow `agent-pr-review.yml`. `agent-router.yml` now also runs on `/review` comments and on every Agent CI run, not only agent branches. On other branches it stops at once unless `review_manual_pr` is `auto`.
+
 ## 0.1.15
 
 No config change is needed.

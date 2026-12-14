@@ -6,11 +6,18 @@ import { api, apiList, getState, labelNames, prForBranch } from './lib/github.mj
 
 const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
 const reviewers = parseReviewers(process.env.CONFIG_REVIEWERS);
+// features.review_manual_pr: off, command or auto.
+const manualMode = process.env.CONFIG_REVIEW_MANUAL_PR || 'command';
 
 const describePr = (raw) => ({
   isAgent: issueFromBranch(raw.head.ref) !== null,
   labels: labelNames(raw),
   headSha: raw.head.sha,
+  // A deleted fork has no head repo, so it counts as a fork.
+  isFork: raw.head.repo?.full_name !== raw.base.repo.full_name,
+  open: raw.state === 'open',
+  draft: Boolean(raw.draft),
+  author: raw.user.login,
 });
 
 const failedJobsOf = (runId) =>
@@ -32,11 +39,11 @@ function run(event, raw) {
     const { tasksDone, tasksTotal } = getState(raw.number);
     pr.progress = { tasksDone, tasksTotal };
   }
-  const actions = routeEvent({ ...event, pr, reviewers });
+  const actions = routeEvent({ ...event, pr, reviewers, mode: manualMode });
   if (actions.length === 0) return;
   const issue = issueFromBranch(raw.head.ref);
-  // Resolved afresh on every routed event, so a reassigned issue hands its PR to the new owner.
-  const owner = resolveIssueOwner(issue, { pr: raw.number });
+  // Resolved afresh on every routed event, so a reassigned issue hands its PR to the new owner. A manual PR has no issue.
+  const owner = issue === null ? [] : resolveIssueOwner(issue, { pr: raw.number });
   applyActions(actions, { issue, pr: raw.number, labels: pr.labels, owner });
 }
 
@@ -44,7 +51,9 @@ switch (process.env.GITHUB_EVENT_NAME) {
   case 'issue_comment': {
     if (payload.issue.pull_request) {
       const raw = api(`pulls/${payload.issue.number}`);
-      run({ kind: 'resume', actor: payload.comment.user.login, body: payload.comment.body, headCi: latestCi(raw.head.sha) }, raw);
+      const { body, user } = payload.comment;
+      if (/^\s*\/review\b/.test(body)) run({ kind: 'review-command', actor: user.login, body }, raw);
+      else run({ kind: 'resume', actor: user.login, body, headCi: latestCi(raw.head.sha) }, raw);
       break;
     }
     const issue = api(`issues/${payload.issue.number}`);
@@ -79,7 +88,13 @@ switch (process.env.GITHUB_EVENT_NAME) {
     break;
   case 'workflow_run': {
     const { workflow_run: ci } = payload;
-    if (issueFromBranch(ci.head_branch) === null) break;
+    if (issueFromBranch(ci.head_branch) === null) {
+      // A PR you opened yourself. GitHub lists no PRs here for forks, so they never get this far.
+      const number = ci.pull_requests?.[0]?.number;
+      if (manualMode !== 'auto' || !number) break;
+      run({ kind: 'manual-ci', sha: ci.head_sha, conclusion: ci.conclusion }, api(`pulls/${number}`));
+      break;
+    }
     const raw = prForBranch(ci.head_branch);
     if (!raw) break;
     run({ kind: 'ci', sha: ci.head_sha, conclusion: ci.conclusion, failedJobs: failedJobsOf(ci.id) }, api(`pulls/${raw.number}`));
