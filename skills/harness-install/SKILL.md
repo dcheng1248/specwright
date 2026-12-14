@@ -42,4 +42,4 @@ Do these in order, after the merge:
 Done when the secrets exist (`gh secret list`), the App is installed, and `setup-repo.mjs` prints "Repository setup is complete."
 
 ## 6. Hand over
-Tell the owner how to start: label an issue `ready-for-agent`. Point them to `docs/harness/operations.md` for the review gates and `/specwright:pipeline-doctor` for when something is stuck.
+Tell the owner how to start: label an issue `ready-for-agent`. Point them to `docs/harness/operations.md` for the review gates and `/specwright:harness-doctor` for when something is stuck.

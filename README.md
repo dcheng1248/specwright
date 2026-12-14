@@ -13,7 +13,7 @@ A spec-driven agent pipeline for GitHub. You write an issue; agents plan it, upd
 | Path | What it is |
 |---|---|
 | `payload/` | Files copied into your repo on install |
-| `skills/` | Claude Code skills for you: install, configure, upgrade, and `pipeline-doctor` |
+| `skills/` | Claude Code skills for you: install, configure, upgrade, and `harness-doctor` |
 | `test/` | Tests for the pipeline scripts |
 | `.claude-plugin/` | Plugin and marketplace manifests |
 
@@ -31,7 +31,7 @@ The install copies the pipeline into your repo, writes `.agent/config.yml` with 
 | `/specwright:harness-install` | Once per repo |
 | `/specwright:harness-configure` | When your modules, owners, core paths or commands change |
 | `/specwright:harness-upgrade` | To move to a newer version, keeping your own edits |
-| `/specwright:pipeline-doctor` | When an issue or PR is stuck |
+| `/specwright:harness-doctor` | When an issue or PR is stuck |
 
 Requirements: a GitHub repo, the `gh` CLI, Node 20 or later, and an Anthropic API key or another Claude Code login (see `payload/docs/harness/auth.md`). Your project can be in any language.
 

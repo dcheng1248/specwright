@@ -1,5 +1,5 @@
 ---
-name: pipeline-doctor
+name: harness-doctor
 description: Diagnose a stuck or failed agent pipeline issue or PR for the repo owner, working locally with gh, and propose the fix from docs/harness/troubleshooting.md. Use when the user says a pipeline run failed, an issue or PR is stuck, nothing is running, or asks what to do about a pipeline comment. Never used inside pipeline runs.
 ---
 
