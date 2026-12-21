@@ -1,7 +1,18 @@
 import { appendFileSync, readFileSync } from 'node:fs';
-import { decideDispatch, dispatchSummary, issueFromBranch, parseReviewers, shouldCloseIssue } from './lib/decide.mjs';
+import { decideDispatch, dispatchSummary, ignoredNotice, issueFromBranch, parseReviewers, shouldCloseIssue } from './lib/decide.mjs';
 import { resolveIssueOwner } from './lib/actions.mjs';
-import { addLabels, api, apiList, closeIssueCompleted, comment, labelNames, removeLabel, runWorkflow } from './lib/github.mjs';
+import {
+  addLabels,
+  api,
+  apiList,
+  closeIssueCompleted,
+  comment,
+  labelNames,
+  ownersFromEnv,
+  permissionOf,
+  removeLabel,
+  runWorkflow,
+} from './lib/github.mjs';
 
 function finishClosedPr() {
   if (process.env.GITHUB_EVENT_NAME !== 'pull_request') return;
@@ -18,11 +29,37 @@ function finishClosedPr() {
   }
 }
 
-function labelActor(number) {
+function lastQueueLabel(number) {
   const events = apiList(`issues/${number}/events`).filter(
     (event) => event.event === 'labeled' && event.label?.name === 'ready-for-agent',
   );
-  return events.at(-1)?.actor?.login ?? '';
+  return events.at(-1);
+}
+
+// Tells a collaborator with write access, once per label or issue, why their issue was skipped.
+function explainSkipped(skipped, issues) {
+  const owners = ownersFromEnv();
+  for (const item of skipped) {
+    if (!item.kind) continue;
+    try {
+      const body = ignoredNotice({ kind: item.kind, actor: item.actor, permission: permissionOf(item.actor), owners });
+      if (!body) continue;
+      const key = item.kind === 'label' ? `label-${issues.find((issue) => issue.number === item.number)?.labelEventId}` : 'author';
+      const marker = `<!-- agent-ignored: ${key} -->`;
+      if (apiList(`issues/${item.number}/comments`).some((existing) => existing.body?.includes(marker))) continue;
+      comment(item.number, `${body}\n\n${marker}`);
+    } catch (error) {
+      console.log(`Could not explain why #${item.number} was skipped: ${error.message}`);
+    }
+  }
+}
+
+// Owners and reviewers whose write access GitHub reports as gone. A failed lookup counts as unknown, not stale.
+function staleLogins() {
+  return parseReviewers(process.env.CONFIG_REVIEWERS).filter((login) => {
+    const permission = permissionOf(login);
+    return permission === 'read' || permission === 'none';
+  });
 }
 
 function loadIssues() {
@@ -31,12 +68,14 @@ function loadIssues() {
     .map((issue) => {
       const labels = labelNames(issue);
       const queued = labels.includes('ready-for-agent') && !labels.includes('agent:in-progress');
+      const label = queued ? lastQueueLabel(issue.number) : undefined;
       return {
         number: issue.number,
         createdAt: issue.created_at,
         author: issue.user.login,
         labels,
-        labeledBy: queued ? labelActor(issue.number) : '',
+        labeledBy: label?.actor?.login ?? '',
+        labelEventId: label?.id,
         blockers: queued
           ? apiList(`issues/${issue.number}/dependencies/blocked_by`).map((blocker) => ({
               number: blocker.number,
@@ -73,6 +112,8 @@ for (const number of decision.start) {
   resolveIssueOwner(number);
 }
 
-const summary = dispatchSummary(decision, issues);
+explainSkipped(decision.skipped, issues);
+
+const summary = dispatchSummary(decision, issues, { staleLogins: staleLogins() });
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);

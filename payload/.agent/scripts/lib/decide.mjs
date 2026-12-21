@@ -59,9 +59,9 @@ export function decideDispatch({ issues, maxActive, reviewers }) {
   for (const issue of queued) {
     const blockers = issue.blockers.filter(blockerOpen).map((blocker) => blocker.number);
     if (!isReviewer(issue.author, reviewers)) {
-      skipped.push({ number: issue.number, reason: 'author is not an allowed reviewer' });
+      skipped.push({ number: issue.number, reason: 'author is not an allowed reviewer', actor: issue.author, kind: 'author' });
     } else if (!isReviewer(issue.labeledBy, reviewers)) {
-      skipped.push({ number: issue.number, reason: 'label was not added by an allowed reviewer' });
+      skipped.push({ number: issue.number, reason: 'label was not added by an allowed reviewer', actor: issue.labeledBy, kind: 'label' });
     } else if (blockers.length > 0) {
       skipped.push({ number: issue.number, reason: `blocked by #${blockers.join(', #')}` });
     } else {
@@ -73,14 +73,30 @@ export function decideDispatch({ issues, maxActive, reviewers }) {
   return { start: eligible.slice(0, slots), waiting: eligible.slice(slots), skipped };
 }
 
+/** Whether a permission from GitHub's collaborator API is write or more. The API reports maintain as write. */
+export const canWrite = (permission) => permission === 'admin' || permission === 'write';
+
+/**
+ * The comment that tells a collaborator with write access why dispatch skipped their issue, or null.
+ * Outsiders get no reply, so the pipeline gives them no channel.
+ */
+export function ignoredNotice({ kind, actor, permission, owners }) {
+  if (!actor || !canWrite(permission)) return null;
+  const ask = `Ask an owner (${owners.map((owner) => `@${owner}`).join(', ')}) to`;
+  return kind === 'author'
+    ? `@${actor} The pipeline won't plan this issue: it only plans issues opened by owners or reviewers in \`.agent/config.yml\`. ${ask} open it, or to add you to \`reviewers\`.`
+    : `@${actor} The pipeline ignored your \`ready-for-agent\` label: only owners and reviewers in \`.agent/config.yml\` can queue issues. ${ask} add the label again, or to add you to \`reviewers\`.`;
+}
+
 /** The dispatch run's summary: what started, what waits, each with its priority, and what was skipped and why. */
-export function dispatchSummary(decision, issues) {
+export function dispatchSummary(decision, issues, { staleLogins = [] } = {}) {
   const priorities = new Map(issues.map((issue) => [issue.number, priorityOf(issue.labels)]));
   const list = (numbers) => numbers.map((number) => `#${number} (${priorities.get(number) ?? DEFAULT_PRIORITY})`).join(', ') || 'none';
   return [
     `Started: ${list(decision.start)}`,
     `Waiting for a free slot: ${list(decision.waiting)}`,
     ...decision.skipped.map((item) => `Skipped #${item.number}: ${item.reason}`),
+    ...staleLogins.map((login) => `Warning: ${login} is in owners or reviewers but has no write access to this repo`),
   ].join('\n\n');
 }
 

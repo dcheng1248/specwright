@@ -2,6 +2,15 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.20
+
+No config change is needed.
+
+### Changes
+- Dispatch now explains a skipped issue to a collaborator with write access who isn't in `owners` or `reviewers`: one comment per `ready-for-agent` label, or one per issue they opened. Outsiders still get no reply. Before, the label was ignored silently.
+- The dispatch summary warns about logins in `owners` or `reviewers` that no longer have write access to the repo.
+- `/specwright:harness-configure`, and so `/specwright:harness-install`, now lists the repo's collaborators with write access or more and suggests them as owners or reviewers. On a re-run it shows only new collaborators and listed logins that lost write access.
+
 ## 0.1.19
 
 No config change is needed.

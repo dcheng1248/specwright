@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canWrite,
   decideDispatch,
   dispatchSummary,
+  ignoredNotice,
   failedRound,
   failureHint,
   issueFromBranch,
@@ -63,7 +65,10 @@ describe('decideDispatch', () => {
     const issues = [issue(1, { author: 'stranger' }), issue(2, { labeledBy: 'stranger' })];
     const result = decideDispatch({ issues, maxActive: 1, reviewers });
     expect(result.start).toEqual([]);
-    expect(result.skipped).toHaveLength(2);
+    expect(result.skipped).toEqual([
+      { number: 1, reason: 'author is not an allowed reviewer', actor: 'stranger', kind: 'author' },
+      { number: 2, reason: 'label was not added by an allowed reviewer', actor: 'stranger', kind: 'label' },
+    ]);
   });
 
   describe('priority', () => {
@@ -105,6 +110,36 @@ describe('decideDispatch', () => {
       );
       expect(dispatchSummary({ start: [], waiting: [], skipped: [] }, [])).toBe('Started: none\n\nWaiting for a free slot: none');
     });
+
+    it('warns about listed logins without write access', () => {
+      expect(dispatchSummary({ start: [], waiting: [], skipped: [] }, [], { staleLogins: ['gone'] })).toBe(
+        'Started: none\n\nWaiting for a free slot: none\n\nWarning: gone is in owners or reviewers but has no write access to this repo',
+      );
+    });
+  });
+});
+
+describe('canWrite', () => {
+  it('accepts admin and write, which includes maintain', () => {
+    expect(['admin', 'write', 'read', 'none', null].map(canWrite)).toEqual([true, true, false, false, false]);
+  });
+});
+
+describe('ignoredNotice', () => {
+  const notice = (extra) => ignoredNotice({ kind: 'label', actor: 'newcomer', permission: 'write', owners: ['owner'], ...extra });
+
+  it('explains an ignored label to a collaborator with write access', () => {
+    expect(notice()).toBe(
+      '@newcomer The pipeline ignored your `ready-for-agent` label: only owners and reviewers in `.agent/config.yml` can queue issues. Ask an owner (@owner) to add the label again, or to add you to `reviewers`.',
+    );
+  });
+
+  it('explains an issue opened by a collaborator who is not listed', () => {
+    expect(notice({ kind: 'author', permission: 'admin' })).toContain("won't plan this issue: it only plans issues opened by owners or reviewers");
+  });
+
+  it.each(['read', 'none', null])('stays silent for permission %s', (permission) => {
+    expect(notice({ permission })).toBeNull();
   });
 });
 

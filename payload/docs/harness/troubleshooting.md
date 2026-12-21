@@ -22,7 +22,7 @@ Only owners and reviewers in `.agent/config.yml` count. When you post a command 
 ## Symptoms
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Issue has `ready-for-agent` but nothing starts | Another issue is running (`MAX_ACTIVE_ISSUES`), an open "blocked by" link, or the issue or label came from an account outside the config's owners and reviewers | The dispatch run log says which. Dispatch also reruns every hour |
+| Issue has `ready-for-agent` but nothing starts | Another issue is running (`MAX_ACTIVE_ISSUES`), an open "blocked by" link, or the issue or label came from an account outside the config's owners and reviewers | The dispatch run log says which. A collaborator with write access who isn't listed also gets one comment per label. A paused issue (`needs-human`) still holds its slot. Dispatch also reruns every hour |
 | Issue has `needs-clarification` | The planner has questions | Answer with `/answer`. If an answer changes the requirements, also edit the issue text so the reviewer sees the same thing |
 | Issue has `needs-human` after "failed its audit twice" | The plan broke an audit rule twice. Sometimes the audit rule itself is wrong. The run's `plan-issue-<N>` artifact holds the rejected plan | If the plan is at fault, edit the issue to clear it up. If the rule is wrong, fix the harness and merge first. Then remove `needs-human` and `agent:in-progress`, and add `ready-for-agent` |
 | "The plan run failed" (or audit, plan-retry, audit-retry) on the issue | A first plan: the agent crashed, hit a limit, or wrote no plan | Same retry as above. A retry plans from scratch |
