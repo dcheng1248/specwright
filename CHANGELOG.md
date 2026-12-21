@@ -2,6 +2,13 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.18
+
+No config change is needed.
+
+### Changes
+- An audit retry no longer fails a plan for a missing "Changes since last review". The section is only for `revise` mode, and the template, planner and auditor now agree on that.
+
 ## 0.1.17
 
 No config change is needed.

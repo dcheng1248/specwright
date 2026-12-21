@@ -29,7 +29,7 @@ Fail the audit if any of these is true:
 9. An architecture file (the root doc or a module's `architecture` file) changes although the structure does not: module boundaries, dependencies, data flow, the shape of shared state or schemas, a public interface, or a shared pattern. Behaviour belongs in the use case files.
 10. A doc change adds exact values, such as numbers, tuning values, colours, sizes, positions, fonts, wording or element IDs. Those belong in `tasks.md` and the code. Naming where a value lives, such as `LIMITS.maxUpload`, is fine.
 11. The brief does not follow `.agent/brief-template.md`. In particular, fail it if:
-   - a section is missing,
+   - a section is missing ("Changes since last review" only in `revise` mode),
    - an added use case or sub-case has no line of its own,
    - a changed use case has no "before → after",
    - the structure changes but "Architecture" lacks the module diagram with the changed modules coloured, or a diagram for each changed module,
