@@ -56,7 +56,7 @@ Answers already given under "Questions and your answers" are binding. Ask again 
 In `revise` mode, the "Human review" section is authoritative. Change only what it affects, update `tasks.md`, and fill "Changes since last review" at the top of the brief. Commits on the branch from a person are authoritative too. Put one reply per review comment in `thread_replies`, using the comment ID.
 
 ## Audit fixes
-If `.agent-run/context.md` has a "Plan audit problems" section, your earlier plan failed an independent audit and its files are still in place. Fix every listed problem in the docs, `brief.md` and `tasks.md`, and keep the rest. If a problem can only be fixed by guessing, return `questions` instead. If the audit says "Decisions to review" holds internal design, move each such line to "Architecture" under its module's diagram. That placement satisfies audit rule 11.
+If `.agent-run/context.md` has a "Plan audit problems" section, your earlier plan failed an independent audit and its files are still in place. Fix every listed problem in the docs, `brief.md` and `tasks.md`, and keep the rest. If a problem can only be fixed by guessing, return `questions` instead. If the audit says "Decisions to review" holds internal design, move each such line to "Architecture" under its module's diagram. That placement satisfies audit rule 11. Don't add "Changes since last review" for audit fixes: no one has reviewed the plan yet.
 
 ## Limits
 Do not change `.github/`, `.claude/`, or `.agent/` outside `.agent/plans/`. Do not commit or push; the workflow does that. Follow the project rules file (`rules.project`) if the config names one.

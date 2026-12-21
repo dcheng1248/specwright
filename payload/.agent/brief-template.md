@@ -5,7 +5,7 @@ The brief is the plan PR's body. Its job is to give the reviewer a clear picture
 The top part of the brief, from the title to "Screenshots", must fit in about one and a half screens. Keep the sections below it short too. The per-node lines under each Architecture diagram are expected and don't count as long-winded, as long as each is a single short line.
 
 ## Changes since last review
-Only on revisions. Say what moved since the last review and why, one line each. Otherwise leave this section out.
+Only when revising after a person's review (`revise` mode). Say what moved since the last review and why, one line each. Otherwise leave this section out, also when fixing a failed audit: no one has reviewed that plan yet.
 
 ## Summary
 Two or three sentences.

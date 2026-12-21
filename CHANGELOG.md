@@ -2,6 +2,13 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.18
+
+No config change is needed.
+
+### Changes
+- Fixes a plan failing its audit retry for a missing "Changes since last review" section. The brief template asks for that section only on revisions, but the audit treated the retry after a failed audit as one, so a plan that followed the template still failed. The template, the planner and the auditor now agree: the section is only for revisions after a person's review.
+
 ## 0.1.17
 
 No config change is needed.
