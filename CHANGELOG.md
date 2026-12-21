@@ -2,6 +2,13 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.21
+
+No config change is needed.
+
+### Changes
+- Dispatch now assigns an issue that has no assignee in `owners` or `reviewers` to whoever added `ready-for-agent` and to the issue's author, if they are in those lists (one person when they are the same). The person who queued the issue then gets its mentions and review requests instead of the default `owners`. An issue that already has such an assignee keeps it, so adding the label again to retry doesn't change the owner. When the default owners write and queue every issue, nothing changes except that issues now show their assignee.
+
 ## 0.1.20
 
 No config change is needed.
