@@ -121,7 +121,7 @@ switch (process.argv[2]) {
     const audit = parse(auditJson);
     if (audit?.pass !== true) {
       const problems = (audit?.problems ?? ['The audit returned no result.']).map((item) => `- ${item}`).join('\n');
-      needsHuman(`The plan failed its audit twice, including one automatic retry, so it was not published. Problems from the last audit:\n\n${problems}`);
+      needsHuman(`The plan failed its audit twice, including one automatic retry, so it was not published. The rejected plan is in the run's \`plan-issue-${issue}\` artifact. Problems from the last audit:\n\n${problems}`);
       process.exit(1);
     }
     publish();

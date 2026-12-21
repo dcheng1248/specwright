@@ -2,6 +2,13 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.19
+
+No config change is needed.
+
+### Changes
+- A failed plan run now saves the plan as the run's `plan-issue-<N>` artifact: `brief.md`, `tasks.md` and `docs.diff` with the doc changes. Before, a first plan that failed its audit was lost, so you couldn't see what was rejected.
+
 ## 0.1.18
 
 No config change is needed.
