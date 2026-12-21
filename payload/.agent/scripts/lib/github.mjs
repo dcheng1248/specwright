@@ -140,5 +140,14 @@ export function pushBranch(branch, commit = 'HEAD') {
 }
 
 /** The default owners from the config: an issue's owner when no assignee or module owner applies (see issue-owner.mjs). */
+/** A login's permission on this repo: admin, write, read or none. Null when the lookup fails. */
+export function permissionOf(login) {
+  try {
+    return api(`collaborators/${encodeURIComponent(login)}/permission`).permission;
+  } catch {
+    return null;
+  }
+}
+
 export const ownersFromEnv = () =>
   (process.env.CONFIG_OWNERS ?? '').split(',').map((name) => name.trim()).filter(Boolean);
