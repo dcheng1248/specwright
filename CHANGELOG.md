@@ -7,7 +7,7 @@ Each version lists what changed for installed repos. `/specwright:harness-upgrad
 No config change is needed.
 
 ### Changes
-- Fixes a plan failing its audit retry for a missing "Changes since last review" section. The brief template asks for that section only on revisions, but the audit treated the retry after a failed audit as one, so a plan that followed the template still failed. The template, the planner and the auditor now agree: the section is only for revisions after a person's review.
+- An audit retry no longer fails a plan for a missing "Changes since last review". The section is only for `revise` mode, and the template, planner and auditor now agree on that.
 
 ## 0.1.17
 
