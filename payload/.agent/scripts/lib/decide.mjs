@@ -209,16 +209,34 @@ export function failedRound(labels, mode) {
   return [...actions, { type: 'setStage', stage: 'stage:implementing' }, { type: 'runImplement', mode }];
 }
 
-function routeCi({ pr, sha, conclusion, failedJobs }) {
+/**
+ * The stop comment for a failed guard. For agent-guard-harness, `harness` is { files, branch, base, defaultBranch }:
+ * the protected files the PR changes, the agent branch, the PR's base and the default branch. Null when unknown.
+ * Request changes can't clear such a stop, since prepare branch refuses a branch whose harness differs.
+ */
+export function guardStopBody(failedJobs, harness = null) {
+  const generic = `A guard check failed: ${failedJobs.join(', ')}. This needs your decision.`;
+  if (!failedJobs.includes('agent-guard-harness')) return generic;
+  if (!harness?.files?.length) return `${generic} See "agent-guard-harness" in \`docs/harness/troubleshooting.md\`.`;
+  const { files, branch, base, defaultBranch } = harness;
+  const others = failedJobs.filter((job) => job !== 'agent-guard-harness');
+  const names = files.map((file) => `\`${file}\``).join(', ');
+  return [
+    `**This PR changes ${names}, which agent branches can't change**, so agent-guard-harness stopped it.` +
+      (others.length ? ` ${others.join(', ')} failed too.` : ''),
+    `Take ${files.length === 1 ? 'it' : 'them'} off \`${branch}\`: restore from \`origin/${defaultBranch}\`, ` +
+      `merge \`origin/${base}\` (or the guard fails again), push, comment \`/resume\`. ` +
+      `To keep the change, make it on \`${defaultBranch}\` first. Details: \`docs/harness/troubleshooting.md\`.`,
+  ].join('\n\n');
+}
+
+function routeCi({ pr, sha, conclusion, failedJobs, harness }) {
   if (!pr.isAgent || stageOf(pr.labels) !== 'stage:agent-review') return [];
   if (pr.labels.includes('needs-human') || sha !== pr.headSha) return [];
   if (conclusion === 'success') return [{ type: 'runReview' }];
   if (conclusion === 'cancelled' || conclusion === 'skipped') return [];
   if (failedJobs.some((job) => GUARD_JOBS.includes(job))) {
-    return [
-      { type: 'stop', label: 'needs-human', body: `A guard check failed: ${failedJobs.join(', ')}. This needs your decision.` },
-      { type: 'requestReview' },
-    ];
+    return [{ type: 'stop', label: 'needs-human', body: guardStopBody(failedJobs, harness) }, { type: 'requestReview' }];
   }
   return failedRound(pr.labels, 'ci');
 }

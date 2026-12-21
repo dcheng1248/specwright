@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { applyActions, resolveIssueOwner } from './lib/actions.mjs';
 import { issueBranch } from './lib/branches.mjs';
 import { issueFromBranch, parseReviewers, routeEvent } from './lib/decide.mjs';
-import { api, apiList, getState, labelNames, prForBranch } from './lib/github.mjs';
+import { api, apiList, defaultBranch, getState, labelNames, prFiles, prForBranch } from './lib/github.mjs';
+import { protectedChanges } from './lib/rules.mjs';
 
 const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
 const reviewers = parseReviewers(process.env.CONFIG_REVIEWERS);
@@ -31,6 +32,16 @@ function latestCi(sha) {
   const ci = api(`actions/workflows/agent-ci.yml/runs?head_sha=${sha}&per_page=1`).workflow_runs?.[0];
   if (!ci) return null;
   return { status: ci.status, conclusion: ci.conclusion, failedJobs: ci.status === 'completed' ? failedJobsOf(ci.id) : [] };
+}
+
+// What agent-guard-harness found, for the stop comment. Null if it can't be read, so the comment falls back to the runbook.
+function harnessChange(raw) {
+  try {
+    return { files: protectedChanges(prFiles(raw.number)), branch: raw.head.ref, base: raw.base.ref, defaultBranch: defaultBranch() };
+  } catch (error) {
+    console.log(`::warning::Could not list the harness files PR #${raw.number} changes: ${error.message}`);
+    return null;
+  }
 }
 
 function run(event, raw) {
@@ -97,7 +108,10 @@ switch (process.env.GITHUB_EVENT_NAME) {
     }
     const raw = prForBranch(ci.head_branch);
     if (!raw) break;
-    run({ kind: 'ci', sha: ci.head_sha, conclusion: ci.conclusion, failedJobs: failedJobsOf(ci.id) }, api(`pulls/${raw.number}`));
+    const full = api(`pulls/${raw.number}`);
+    const failedJobs = failedJobsOf(ci.id);
+    const harness = failedJobs.includes('agent-guard-harness') ? harnessChange(full) : null;
+    run({ kind: 'ci', sha: ci.head_sha, conclusion: ci.conclusion, failedJobs, harness }, full);
     break;
   }
   default:
