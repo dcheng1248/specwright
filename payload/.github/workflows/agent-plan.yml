@@ -150,6 +150,18 @@ jobs:
         env:
           PLAN_OUTPUT: ${{ steps.replan.outputs.structured-output || steps.plan.outputs.structured-output }}
           AUDIT_OUTPUT: ${{ steps.reaudit.outputs.structured-output || steps.audit.outputs.structured-output }}
+      # Keep the rejected plan, so the owner can see what failed. Nothing else saves it.
+      - if: failure()
+        name: Save the rejected plan
+        run: |
+          git add --intent-to-add -- . ':!.agent' ':!.agent-run' || true
+          git diff -- . ':!.agent' ':!.agent-run' > ".agent/plans/issue-$ISSUE/docs.diff" || true
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: plan-issue-${{ inputs.issue }}
+          path: .agent/plans/issue-${{ inputs.issue }}/
+          if-no-files-found: ignore
       - if: failure()
         run: |
           if [ -z "${HARNESS:-}" ]; then HARNESS=.agent; export GH_TOKEN="$APP_TOKEN"; fi
