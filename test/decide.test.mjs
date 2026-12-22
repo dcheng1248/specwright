@@ -6,6 +6,7 @@ import {
   ignoredNotice,
   failedRound,
   failureHint,
+  guardStopBody,
   issueFromBranch,
   parseReviewers,
   planFailureStage,
@@ -327,6 +328,41 @@ describe('routeEvent: CI', () => {
     expect(actions).toContainEqual(expect.objectContaining({ type: 'stop', label: 'needs-human' }));
     expect(actions.find((action) => action.type === 'stop').body).toContain('agent-guard-core-paths');
     expect(types(actions)).not.toContain('runImplement');
+  });
+
+  it('explains a harness guard failure with the files and how to clear it', () => {
+    const harness = { files: ['AGENTS.md'], branch: 'agent/issue-7', base: 'agent-main', defaultBranch: 'main' };
+    const actions = ci(['stage:agent-review'], 'failure', { failedJobs: ['agent-guard-harness'], harness });
+    const body = actions.find((action) => action.type === 'stop').body;
+    expect(body.split('\n')[0]).toBe(
+      "**This PR changes `AGENTS.md`, which agent branches can't change**, so agent-guard-harness stopped it.",
+    );
+    expect(body).toContain('restore from `origin/main`');
+    expect(body).toContain('merge `origin/agent-main` (or the guard fails again)');
+    expect(body).toContain('`/resume`');
+    expect(types(actions)).not.toContain('runImplement');
+  });
+});
+
+describe('guardStopBody', () => {
+  const harness = { files: ['AGENTS.md'], branch: 'agent/issue-7', base: 'agent-main', defaultBranch: 'main' };
+
+  it('keeps the short message for the core paths guard', () => {
+    expect(guardStopBody(['agent-guard-core-paths'], harness)).toBe(
+      'A guard check failed: agent-guard-core-paths. This needs your decision.',
+    );
+  });
+
+  it('points to the runbook when the files are unknown', () => {
+    expect(guardStopBody(['agent-guard-harness'], null)).toContain('docs/harness/troubleshooting.md');
+    expect(guardStopBody(['agent-guard-harness'], { ...harness, files: [] })).toContain('docs/harness/troubleshooting.md');
+  });
+
+  it('names every file, and the other guard when both failed', () => {
+    const body = guardStopBody(['agent-guard-harness', 'agent-guard-core-paths'], { ...harness, files: ['AGENTS.md', '.github/x.yml'] });
+    expect(body).toContain('changes `AGENTS.md`, `.github/x.yml`,');
+    expect(body).toContain('agent-guard-core-paths failed too.');
+    expect(body).toContain('Take them off `agent/issue-7`');
   });
 });
 

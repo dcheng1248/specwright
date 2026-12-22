@@ -2,6 +2,14 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.22
+
+No config change is needed.
+
+### Changes
+- When `agent-guard-harness` stops a PR, the comment now starts with the harness files it changed, and says in one line how to clear it: restore them from the default branch, merge the target branch (without which the guard fails again), push and `/resume`, or make the change on the default branch first to keep it. Before, it only said "A guard check failed".
+- The runbook row for `agent-guard-harness` names the root `AGENTS.md` and drops "request changes", which can't work here: prepare branch refuses an agent branch whose harness differs.
+
 ## 0.1.21
 
 No config change is needed.
