@@ -2,6 +2,13 @@
 
 Each version lists what changed for installed repos. `/specwright:harness-upgrade` reads this file, so put breaking changes and config changes under their own headings.
 
+## 0.1.23
+
+No config change is needed.
+
+### Changes
+- The planner and implementer skills now name the root `AGENTS.md` among the files they must not change, and the planner must not plan such a change either. Before, a plan could add a row to the root `AGENTS.md`, and the harness guard stopped the PR only after coding. A needed change goes in `brief.md` for the owner.
+
 ## 0.1.22
 
 No config change is needed.
