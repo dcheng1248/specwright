@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assigneeChanges,
   ignoredAssigneeComment,
+  queueAssignees,
   resolveOwner,
   stopComment,
   unnotedIgnored,
@@ -54,6 +55,34 @@ describe('resolveOwner', () => {
 
   it('drops repeats that differ only in case', () => {
     expect(resolveOwner({ assignees: ['bob', 'Bob'], config: config() }).owners).toEqual(['bob']);
+  });
+});
+
+describe('queueAssignees', () => {
+  const reviewers = ['owner', 'bob', 'carol', 'dave'];
+
+  it('assigns whoever queued the issue and its author', () => {
+    expect(queueAssignees({ author: 'carol', labeledBy: 'Dave', reviewers })).toEqual(['Dave', 'carol']);
+  });
+
+  it('assigns one person when the author queued it', () => {
+    expect(queueAssignees({ author: 'owner', labeledBy: 'owner', reviewers })).toEqual(['owner']);
+  });
+
+  it('assigns nobody when an allowed person is already assigned, so a retry keeps the owner', () => {
+    expect(queueAssignees({ assignees: ['bob'], author: 'owner', labeledBy: 'dave', reviewers })).toEqual([]);
+  });
+
+  it('assigns the queuer next to an assignee who is not an allowed person', () => {
+    expect(queueAssignees({ assignees: ['outsider'], author: 'owner', labeledBy: 'dave', reviewers })).toEqual([
+      'dave',
+      'owner',
+    ]);
+  });
+
+  it('never assigns an author or queuer who is not an allowed person', () => {
+    expect(queueAssignees({ author: 'outsider', labeledBy: 'bob', reviewers })).toEqual(['bob']);
+    expect(queueAssignees({ author: 'outsider', labeledBy: '', reviewers })).toEqual([]);
   });
 });
 

@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { decideDispatch, dispatchSummary, ignoredNotice, issueFromBranch, parseReviewers, shouldCloseIssue } from './lib/decide.mjs';
 import { resolveIssueOwner } from './lib/actions.mjs';
+import { queueAssignees } from './lib/issue-owner.mjs';
 import {
   addLabels,
   api,
@@ -54,6 +55,18 @@ function explainSkipped(skipped, issues) {
   }
 }
 
+// Before the plan run reads the owner, so the person who handed the issue over owns it from the start.
+function assignQueuer(issue, reviewers) {
+  const add = queueAssignees({ ...issue, reviewers });
+  if (add.length === 0) return;
+  try {
+    api(`issues/${issue.number}/assignees`, { method: 'POST', body: { assignees: add } });
+    console.log(`Assigned #${issue.number} to ${add.join(', ')}`);
+  } catch (error) {
+    console.log(`::warning::Could not assign #${issue.number} to ${add.join(', ')}: ${error.message}`);
+  }
+}
+
 // Owners and reviewers whose write access GitHub reports as gone. A failed lookup counts as unknown, not stale.
 function staleLogins() {
   return parseReviewers(process.env.CONFIG_REVIEWERS).filter((login) => {
@@ -73,6 +86,7 @@ function loadIssues() {
         number: issue.number,
         createdAt: issue.created_at,
         author: issue.user.login,
+        assignees: (issue.assignees ?? []).map((user) => user.login),
         labels,
         labeledBy: label?.actor?.login ?? '',
         labelEventId: label?.id,
@@ -98,13 +112,11 @@ const maxActive = Number(process.env.MAX_ACTIVE_ISSUES);
 if (!Number.isInteger(maxActive) || maxActive < 1) throw new Error('MAX_ACTIVE_ISSUES must be a positive whole number');
 
 const issues = loadIssues();
-const decision = decideDispatch({
-  issues,
-  maxActive,
-  reviewers: parseReviewers(process.env.CONFIG_REVIEWERS),
-});
+const reviewers = parseReviewers(process.env.CONFIG_REVIEWERS);
+const decision = decideDispatch({ issues, maxActive, reviewers });
 
 for (const number of decision.start) {
+  assignQueuer(issues.find((issue) => issue.number === number), reviewers);
   addLabels(number, ['agent:in-progress']);
   removeLabel(number, 'ready-for-agent');
   runWorkflow('agent-plan.yml', { issue: String(number), mode: 'new', pr: '' });

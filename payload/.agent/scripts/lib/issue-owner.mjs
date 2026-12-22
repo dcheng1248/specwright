@@ -41,6 +41,17 @@ export function resolveOwner({ assignees = [], config, files = null }) {
   return { owners: unique(config.owners), source: 'default', ignored };
 }
 
+/**
+ * Who dispatch assigns when it starts an issue: whoever added `ready-for-agent` and the issue's author, when they are
+ * allowed people (`reviewers`: lower-case logins of owners, module owners and reviewers). Nobody when an allowed person
+ * is already assigned, so a retry keeps the owner and a hand-over by reassigning sticks.
+ */
+export function queueAssignees({ assignees = [], author, labeledBy, reviewers }) {
+  const isAllowed = (login) => Boolean(login) && reviewers.includes(login.toLowerCase());
+  if (assignees.some(isAllowed)) return [];
+  return unique([labeledBy, author].filter(isAllowed));
+}
+
 export const mentions = (owners) => owners.map((login) => `@${login}`).join(' ');
 
 /**

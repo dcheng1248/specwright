@@ -109,6 +109,8 @@ Each issue has an owner: the person the pipeline asks for reviews and mentions w
 
 An assignee outside those lists is ignored, because only those people may approve. The pipeline says so once on the issue, naming who it uses instead.
 
+**Dispatch assigns the person who queued the issue.** When it starts an issue that has no allowed assignee, it assigns whoever added `ready-for-agent` and the issue's author, if they are allowed people: one person when they are the same. So the person who handed the work to the agent owns it, and the author, who knows what it should do, hears about it too. An issue that already has an allowed assignee keeps it, so adding `ready-for-agent` again to retry doesn't change the owner.
+
 **To set or change the owner**, assign the issue to them. The pipeline works the owner out again at every step (dispatch, after the plan, after coding, after the agent review, and when it acts on your review or command), so reassigning hands over the rest of the issue, including a PR that is already open. The agent PR is assigned to the owner when it is created and whenever the owner changes. People you assign to the PR yourself stay assigned.
 
 **Who gets notified.** These comments start with the owner's `@login`s, so GitHub notifies the owner even if they never touched the PR:
