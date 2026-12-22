@@ -59,4 +59,4 @@ In `revise` mode, the "Human review" section is authoritative. Change only what 
 If `.agent-run/context.md` has a "Plan audit problems" section, your earlier plan failed an independent audit and its files are still in place. Fix every listed problem in the docs, `brief.md` and `tasks.md`, and keep the rest. If a problem can only be fixed by guessing, return `questions` instead. If the audit says "Decisions to review" holds internal design, move each such line to "Architecture" under its module's diagram. That placement satisfies audit rule 11. Don't add "Changes since last review".
 
 ## Limits
-Do not change `.github/`, `.claude/`, or `.agent/` outside `.agent/plans/`. Do not commit or push; the workflow does that. Follow the project rules file (`rules.project`) if the config names one.
+Do not change, or plan a change to, the root `CLAUDE.md` or `AGENTS.md`, `.github/`, `.claude/`, or `.agent/` outside `.agent/plans/`: the harness guard stops a PR that touches them. If the issue needs such a change, name it in `brief.md` for the owner. Do not commit or push; the workflow does that. Follow the project rules file (`rules.project`) if the config names one.
